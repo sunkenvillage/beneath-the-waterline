@@ -816,6 +816,7 @@
     <div class="hud-badge act" id="phaseDisplay">신원 확인 대기</div>
     <div class="hud-badge ap" id="apDisplay" style="display:none;">AP: 7 / 7</div>
     <div class="hud-badge danger" id="suspicionDisplay" style="display:none;">마을 의심도: 0%</div>
+    <button class="btn-secondary" id="leaveRoomBtn" style="display:none; padding:4px 9px; font-size:0.74rem;" onclick="leaveCurrentRoom()">세션 나가기</button>
   </div>
 </header>
 
@@ -1038,6 +1039,11 @@
       </div>
       <div class="chat-log" id="chatLog"></div>
       <div class="chat-input-area">
+        <div id="quickShareBar" style="display:none; margin-bottom:8px; align-items:center; gap:6px; flex-wrap:wrap;">
+          <span style="font-family:var(--font-serif); font-size:0.76rem; color:var(--accent-gold);">미공유 단서:</span>
+          <select id="quickShareSelect" style="flex:1; min-width:160px; background:#11151c; border:1px solid rgba(200,162,101,0.35); color:var(--accent-parchment); padding:5px 8px; border-radius:3px; font-size:0.8rem;"></select>
+          <button class="btn-secondary" style="padding:5px 10px; font-size:0.78rem; border-color:var(--accent-gold); color:var(--accent-gold);" onclick="shareSelectedFromChat()">채팅으로 단서 공유</button>
+        </div>
         <div class="chat-controls">
           <select id="msgTypeSelect" style="width: 120px;">
             <option value="speech">대사 ("...")</option>
@@ -1066,7 +1072,7 @@
     <div style="display: flex; gap: 14px; justify-content: center; margin-top: 22px; flex-wrap: wrap;">
       <button class="btn-primary" onclick="downloadCreditCard()">크레딧 카드 저장 (.PNG)</button>
       <button class="btn-secondary" onclick="downloadHtmlLog()">전체 현장 녹취록 저장 (.HTML)</button>
-      <button class="btn-secondary" onclick="location.reload()">초기 화면으로 복귀</button>
+      <button class="btn-secondary" onclick="leaveCurrentRoom()">초기 화면으로 복귀</button>
     </div>
   </div>
 </section>
@@ -1375,7 +1381,101 @@ let isReady = false;
 let localTimerInterval = null;
 let endingRendered = false;
 
+function saveSessionState(code, role) {
+  try {
+    localStorage.setItem('suhyangri_session', JSON.stringify({ roomCode: code, myRole: role, savedAt: Date.now() }));
+    window.history.replaceState(null, '', `#${code}-${role}`);
+  } catch (e) {}
+}
+
+function clearSessionState() {
+  try {
+    localStorage.removeItem('suhyangri_session');
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  } catch (e) {}
+}
+
+async function restoreSessionIfAvailable() {
+  let targetCode = null;
+  let targetRole = null;
+
+  const hashMatch = window.location.hash.match(/^#([A-Z0-9]{6})-(pc1|pc2)$/i);
+  if (hashMatch) {
+    targetCode = hashMatch[1].toUpperCase();
+    targetRole = hashMatch[2].toLowerCase();
+  } else {
+    try {
+      const saved = JSON.parse(localStorage.getItem('suhyangri_session') || 'null');
+      if (saved && saved.roomCode && saved.myRole) {
+        targetCode = saved.roomCode;
+        targetRole = saved.myRole;
+      }
+    } catch (e) {}
+  }
+
+  if (!targetCode || !targetRole) return;
+  const snap = await db.ref(`rooms/${targetCode}`).get();
+  if (!snap.exists()) {
+    clearSessionState();
+    return;
+  }
+
+  roomCode = targetCode;
+  myRole = targetRole;
+  roomRef = db.ref(`rooms/${roomCode}`);
+  saveSessionState(roomCode, myRole);
+
+  const data = snap.val();
+  const me = data[myRole] || {};
+  isReady = !!me.ready;
+  if (me.stats) localStats = { ...me.stats };
+
+  document.getElementById('connectScreen').classList.remove('active');
+  document.getElementById('roomCodeBadge').style.display = 'inline-block';
+  document.getElementById('roomCodeBadge').innerText = `ROOM: ${roomCode}`;
+  document.getElementById('myRoleBadge').style.display = 'inline-block';
+  document.getElementById('leaveRoomBtn').style.display = 'inline-block';
+  document.getElementById('myRoleBadge').innerText = `ROLE: ${myRole.toUpperCase()}`;
+  document.getElementById('lobbyRoomCodeText').innerText = roomCode;
+  document.getElementById('mySheetTitle').innerText = `내 인물 신원 기록 (${myRole.toUpperCase()})`;
+  document.getElementById('myCharName').value = me.name || (myRole === 'pc1' ? '강서진' : '윤하율');
+  document.getElementById('myCharDesc').value = me.desc || '';
+
+  if (myRole === 'pc2') {
+    document.getElementById('hostStartArea').style.display = 'none';
+    document.getElementById('forceClimaxBtn').style.display = 'none';
+    document.getElementById('startDay2Btn').style.display = 'none';
+    document.getElementById('btnPrologue1').style.display = 'none';
+    document.getElementById('waitHostPrologue1').style.display = 'block';
+    document.getElementById('btnPrologue2').style.display = 'none';
+    document.getElementById('waitHostPrologue2').style.display = 'block';
+  }
+
+  if (isReady) {
+    const btn = document.getElementById('readyBtn');
+    btn.innerText = '신원 등록 완료 (취소하려면 클릭)';
+    btn.style.borderColor = 'var(--accent-teal)';
+    btn.style.color = 'var(--accent-teal)';
+  }
+
+  if (data.status === 'lobby') {
+    document.getElementById('lobbyScreen').classList.add('active');
+  }
+
+  renderMyStatControls();
+  attachRealtimeListeners();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  restoreSessionIfAvailable();
+});
+
 // ================= 3. 방 생성 및 입장 =================
+function leaveCurrentRoom() {
+  clearSessionState();
+  location.reload();
+}
+
 function generateCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let res = '';
@@ -1431,12 +1531,14 @@ async function joinRoom() {
 }
 
 function enterLobby() {
+  saveSessionState(roomCode, myRole);
   document.getElementById('connectScreen').classList.remove('active');
   document.getElementById('lobbyScreen').classList.add('active');
 
   document.getElementById('roomCodeBadge').style.display = 'inline-block';
   document.getElementById('roomCodeBadge').innerText = `ROOM: ${roomCode}`;
   document.getElementById('myRoleBadge').style.display = 'inline-block';
+  document.getElementById('leaveRoomBtn').style.display = 'inline-block';
   document.getElementById('myRoleBadge').innerText = `ROLE: ${myRole.toUpperCase()}`;
   document.getElementById('lobbyRoomCodeText').innerText = roomCode;
   document.getElementById('mySheetTitle').innerText = `내 인물 신원 기록 (${myRole.toUpperCase()})`;
@@ -1644,7 +1746,7 @@ function pushLog(type, sender, text, opts = {}) {
   roomRef.child('logs').push(payload);
 }
 
-function sendChat() {
+async function sendChat() {
   const input = document.getElementById('chatInput');
   const text = input.value.trim();
   if (!text || !roomData) return;
@@ -1653,6 +1755,52 @@ function sendChat() {
   const formatted = msgType === 'narration' ? `* ${text} *` : `“${text}”`;
   pushLog(myRole, myName, formatted);
   input.value = '';
+
+  // 채팅 대사/행동 중에 본인이 확보한 미공유 단서 번호(#01 등)나 핵심 단서명이 언급되면 자동 공유 처리
+  const myUnshared = Object.values(roomData.clues || {}).filter(
+    c => c.owner === myRole && !c.shared
+  );
+  for (const clue of myUnshared) {
+    const numMatch = clue.name.match(/#\d+/);
+    const cleanTitle = clue.name.replace(/^\[.*?\]\s*/, '').trim();
+    const keywords = cleanTitle.split(/\s+/).filter(w => w.length >= 2);
+    const hitNum = numMatch && text.includes(numMatch[0]);
+    const hitTitle = cleanTitle.length >= 2 && text.includes(cleanTitle);
+    const hitKeywords = keywords.length >= 2 && keywords.every(k => text.includes(k));
+
+    if (hitNum || hitTitle || hitKeywords) {
+      await roomRef.child(`clues/${clue.id}/shared`).set(true);
+      pushLog(
+        'system',
+        `단서 공개 (${myName})`,
+        `${myName}이(가) 대화 중 언급한 ${clue.name}의 상세 기록이 동행자에게도 공개되었다.
+「${clue.text}」`
+      );
+    }
+  }
+}
+
+async function shareSelectedFromChat() {
+  const sel = document.getElementById('quickShareSelect');
+  if (!sel || !sel.value) return;
+  await shareClueWithPartner(null, sel.value);
+}
+
+function updateQuickShareBar() {
+  const bar = document.getElementById('quickShareBar');
+  const sel = document.getElementById('quickShareSelect');
+  if (!bar || !sel || !roomData) return;
+  const myUnshared = Object.values(roomData.clues || {}).filter(
+    c => c.owner === myRole && !c.shared
+  );
+  if (myUnshared.length === 0) {
+    bar.style.display = 'none';
+    return;
+  }
+  bar.style.display = 'flex';
+  const prevVal = sel.value;
+  sel.innerHTML = myUnshared.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  if (myUnshared.some(c => c.id === prevVal)) sel.value = prevVal;
 }
 
 function switchTab(tabName) {
@@ -1699,6 +1847,7 @@ function updateGameUI() {
   renderLocations();
   renderNpcList();
   renderDeductionBoard();
+  updateQuickShareBar();
 
   if (roomData.status === 'climax') {
     document.body.classList.add('urgent-mode');
@@ -1929,7 +2078,7 @@ async function presentClueToNpc(npcId) {
 
 // ================= 8. 단서 대조 보드 동기화 (비대칭 시야 & 공유) =================
 async function shareClueWithPartner(event, clueId) {
-  event.stopPropagation();
+  if (event && event.stopPropagation) event.stopPropagation();
   const clue = roomData.clues && roomData.clues[clueId];
   if (!clue || clue.shared) return;
   const myName = roomData[myRole].name;
