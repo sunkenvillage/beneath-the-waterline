@@ -1496,7 +1496,7 @@ let isResettingToHome = false;
 
 function saveSessionState(code, role) {
   try {
-    localStorage.setItem('suhyangri_session', JSON.stringify({ roomCode: code, myRole: role, savedAt: Date.now() }));
+    // 탭별로 독립된 sessionStorage만 사용하여 같은 브라우저의 두 탭(PC1 / PC2)이 서로의 역할을 덮어쓰지 않도록 보장
     sessionStorage.setItem('suhyangri_session', JSON.stringify({ roomCode: code, myRole: role, savedAt: Date.now() }));
     window.history.replaceState(null, '', `#${code}-${role}`);
   } catch (e) {}
@@ -1583,7 +1583,6 @@ async function restoreSessionIfAvailable() {
     try {
       const saved = JSON.parse(
         sessionStorage.getItem('suhyangri_session') ||
-        localStorage.getItem('suhyangri_session') ||
         'null'
       );
       if (saved && saved.roomCode && saved.myRole) {
@@ -1685,6 +1684,9 @@ function generateCode() {
 }
 
 async function createRoom() {
+  if (roomRef) {
+    try { roomRef.child('logs').off(); roomRef.off(); } catch (e) {}
+  }
   playBgmTrack(1);
   roomCode = generateCode();
   myRole = 'pc1';
@@ -1715,6 +1717,9 @@ async function createRoom() {
 }
 
 async function joinRoom() {
+  if (roomRef) {
+    try { roomRef.child('logs').off(); roomRef.off(); } catch (e) {}
+  }
   playBgmTrack(1);
   const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
   if (code.length !== 6) {
@@ -1795,11 +1800,11 @@ function attachRealtimeListeners() {
       playBgmTrack(1);
       updateLobbyUI();
     } else if (activeStatuses.includes(roomData.status)) {
-      if (!document.getElementById('gameScreen').classList.contains('active')) {
-        document.getElementById('lobbyScreen').classList.remove('active');
-        document.getElementById('gameScreen').classList.add('active');
-        document.getElementById('suspicionDisplay').style.display = 'inline-block';
-      }
+      document.getElementById('connectScreen').classList.remove('active');
+      document.getElementById('lobbyScreen').classList.remove('active');
+      document.getElementById('endingScreen').classList.remove('active');
+      document.getElementById('gameScreen').classList.add('active');
+      document.getElementById('suspicionDisplay').style.display = 'inline-block';
       if (roomData.status === 'climax') {
         playBgmTrack(2);
       } else {
@@ -2044,6 +2049,7 @@ function renderConsensusButtonUI(btnId, noteId, defaultLabel) {
   const btn = document.getElementById(btnId);
   const note = document.getElementById(noteId);
   if (!btn || !note || !roomData) return;
+  btn.style.display = 'inline-block';
 
   const partnerRole = myRole === 'pc1' ? 'pc2' : 'pc1';
   const partnerName = (roomData[partnerRole] && roomData[partnerRole].name) || '동행자';
