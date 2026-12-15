@@ -355,6 +355,33 @@
   }
   .btn-secondary:disabled { opacity: 0.35; cursor: not-allowed; }
 
+  .btn-ready-active {
+    background: linear-gradient(180deg, #115e59 0%, #0f3f3c 100%) !important;
+    border-color: var(--accent-teal) !important;
+    color: #ccfbf1 !important;
+    box-shadow: 0 0 16px rgba(45, 212, 191, 0.35) !important;
+  }
+
+  /* 합의 전환 컨트롤 박스 */
+  .consensus-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .consensus-wrap.left-align {
+    align-items: flex-start;
+  }
+  .consensus-status-note {
+    font-family: var(--font-serif);
+    font-size: 0.82rem;
+    color: var(--accent-teal);
+    line-height: 1.5;
+  }
+  .consensus-status-note.waiting {
+    color: var(--accent-gold);
+  }
+
   /* ================= 메인 게임 2단 레이아웃 ================= */
   .game-layout {
     display: grid;
@@ -378,33 +405,6 @@
     display: flex;
     background: #090b0f;
     border-bottom: 1px solid var(--border-dim);
-  }
-  .tab-btn {
-    flex: 1;
-    padding: 13px 6px;
-    background: transparent;
-    border: none;
-    border-right: 1px solid rgba(255, 255, 255, 0.04);
-    color: var(--text-muted);
-    font-family: var(--font-serif);
-    font-weight: 700;
-    font-size: 0.88rem;
-    letter-spacing: 0.5px;
-    cursor: pointer;
-    position: relative;
-    transition: 0.2s;
-  }
-  .tab-btn:hover { color: var(--accent-parchment); background: rgba(255, 255, 255, 0.02); }
-  .tab-btn.active {
-    color: var(--accent-gold);
-    background: rgba(20, 24, 32, 0.95);
-  }
-  .tab-btn.active::after {
-    content: "";
-    position: absolute;
-    bottom: 0; left: 0; right: 0; height: 2px;
-    background: var(--accent-gold);
-    box-shadow: 0 0 10px var(--accent-gold);
   }
   .panel-content { padding: 20px; overflow-y: auto; flex: 1; }
 
@@ -450,27 +450,6 @@
     font-size: 0.92rem;
     color: #fca5a5;
     line-height: 1.8;
-  }
-
-  .location-selector { display: flex; gap: 7px; margin-bottom: 16px; flex-wrap: wrap; }
-  .loc-btn {
-    padding: 7px 13px;
-    background: rgba(14, 17, 23, 0.9);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: var(--text-muted);
-    font-family: var(--font-serif);
-    border-radius: 3px;
-    cursor: pointer;
-    font-size: 0.85rem;
-    transition: 0.2s;
-  }
-  .loc-btn:hover { border-color: var(--border-strong); color: var(--accent-parchment); }
-  .loc-btn.active {
-    border-color: var(--accent-crimson);
-    background: linear-gradient(180deg, rgba(155, 28, 28, 0.35), rgba(40, 12, 16, 0.8));
-    color: #fecaca;
-    font-weight: 700;
-    box-shadow: 0 0 14px rgba(220, 38, 38, 0.25);
   }
 
   .loc-desc {
@@ -932,10 +911,10 @@
 차갑게 식어가는 빗물 속에서 두 사람은 붉은 물안개가 낮게 깔린 낯선 마을 어귀에 고립되었다.
 
 당장 젖은 옷을 말리고 하룻밤 머물 거처부터 찾아야 한다. 어둠이 짙게 내려앉은 골목 너머, 희미한 형광등 불빛이 새어 나오는 마을 회관 쪽으로 발길을 옮기는 수밖에 없다.</div>
-          <button class="btn-primary" id="btnPrologue1" onclick="advancePrologueTo2()">마을 회관으로 들어가 하룻밤 묵을 곳을 청한다</button>
-          <p id="waitHostPrologue1" style="display:none; font-family:var(--font-serif); font-size:0.84rem; color:var(--accent-gold); margin-top:8px;">
-            동행자(PC 1)와 대화를 나눈 뒤 다음 장면으로 넘어갈 수 있다.
-          </p>
+          <div class="consensus-wrap left-align">
+            <button class="btn-primary" id="btnPrologue1" onclick="toggleStageConsensus('prologue1')">마을 회관으로 들어가 하룻밤 묵을 곳을 청한다</button>
+            <div id="notePrologue1" class="consensus-status-note"></div>
+          </div>
         </div>
 
         <!-- 프롤로그 2단계: 기이한 환대와 불길한 징조 -->
@@ -947,10 +926,10 @@
           <div class="prologue-text">안내받은 여관방으로 향하던 두 사람은 복도 끝 열린 창문 너머로 기이한 광경을 목격한다. 저수지 수면 위로 피처럼 붉은 물결이 소용돌이치고, 방금 전까지 아무도 없던 젖은 나무 데크 위에 누군가 끌려간 듯한 진흙 자국이 선명하게 남아 있었다.
 
 그저 하룻밤 묵고 떠나려 했을 뿐인데, 이 마을 어딘가 단단히 잘못되어 가고 있다. 불길한 예감이 등줄기를 타고 흐른다. 자정이 오기 전에, 이 기괴한 마을에 무엇이 숨어 있는지 직접 알아내야만 한다.</div>
-          <button class="btn-primary" id="btnPrologue2" onclick="finishPrologueStartDay1()">짐을 내려놓고, 방금 본 이상한 흔적을 확인하러 나선다</button>
-          <p id="waitHostPrologue2" style="display:none; font-family:var(--font-serif); font-size:0.84rem; color:var(--accent-gold); margin-top:8px;">
-            동행자(PC 1)와 상황을 정리한 뒤 바깥으로 나설 수 있다.
-          </p>
+          <div class="consensus-wrap left-align">
+            <button class="btn-primary" id="btnPrologue2" onclick="toggleStageConsensus('prologue2')">짐을 내려놓고, 방금 본 이상한 흔적을 확인하러 나선다</button>
+            <div id="notePrologue2" class="consensus-status-note"></div>
+          </div>
         </div>
 
         <!-- 본 탐색 영역 (프롤로그 완료 후 표시) -->
@@ -961,13 +940,13 @@
               첫날 조사를 마치고 숙소로 돌아온 자정, 갑자기 전등이 나가며 방 안이 암흑에 잠겼다. 창밖에서는 물이 뚝뚝 떨어지는 무거운 발소리가 맴돌다 사라졌고, 문틈으로는 축축하게 젖은 붉은 부적 한 장이 밀려 들어와 있었다.
               지금까지 손에 넣은 단서들을 동행자와 함께 짚어본 뒤, 동이 트는 대로 다음 날 수색에 나서야겠다.
             </p>
-            <button class="btn-primary" id="startDay2Btn" style="padding: 9px 18px; font-size: 0.88rem;" onclick="hostStartDay2()">동이 트자마자 2일 차 수색에 나선다</button>
-            <p id="waitHostDay2" style="display:none; font-family:var(--font-serif); font-size:0.84rem; color:var(--accent-gold); margin-top:6px;">
-              동행자(PC 1)와 1일 차 단서를 정리한 뒤 함께 다음 날 여정을 시작할 수 있다.
-            </p>
+            <div class="consensus-wrap left-align">
+              <button class="btn-primary" id="startDay2Btn" style="padding: 9px 18px; font-size: 0.88rem;" onclick="toggleStageConsensus('night_interlude')">동이 트자마자 2일 차 수색에 나선다</button>
+              <div id="noteDay2" class="consensus-status-note"></div>
+            </div>
           </div>
 
-          <!-- 현재 동행 중인 구역 헤더 (미래 장소 목록 비공개) -->
+          <!-- 현재 동행 중인 구역 헤더 -->
           <div id="sharedRouteBox" style="background:rgba(12,15,21,0.92); border:1px solid var(--border-strong); padding:14px 16px; border-radius:4px; margin-bottom:14px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
               <div>
@@ -985,20 +964,20 @@
           <div class="loc-desc" id="locationDesc"></div>
           <div id="spotsList"></div>
 
-          <!-- 다음 구역 동행 이동 컨트롤 (다음 장소 이름 스포일러 없이 서사적 안내만 표시) -->
+          <!-- 다음 구역 동행 이동 컨트롤 (양측 합의 전환) -->
           <div id="nextLocationBox" style="margin-top:16px; padding:14px 16px; background:rgba(16,19,26,0.92); border:1px dashed var(--border-strong); border-radius:4px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-            <div id="nextLocHintText" style="font-family:var(--font-serif); font-size:0.86rem; color:var(--accent-parchment);">
+            <div id="nextLocHintText" style="font-family:var(--font-serif); font-size:0.86rem; color:var(--accent-parchment); flex:1; min-width:210px;">
               이 구역의 흔적을 살핀 뒤, 두 사람이 함께 발걸음을 옮긴다.
             </div>
-            <div>
-              <button class="btn-primary" id="btnNextLocation" style="padding:9px 18px; font-size:0.86rem;" onclick="advanceToNextLocation()">이 구역을 떠나 다음 행적을 쫓는다</button>
-              <span id="waitHostNextLoc" style="display:none; font-family:var(--font-serif); font-size:0.82rem; color:var(--accent-gold);">동행자(PC 1)가 발걸음을 옮기면 함께 이동한다.</span>
+            <div class="consensus-wrap">
+              <button class="btn-primary" id="btnNextLocation" style="padding:9px 18px; font-size:0.86rem;" onclick="toggleStageConsensus('explore_move')">이 구역을 떠나 다음 행적을 쫓는다</button>
+              <div id="noteNextLocation" class="consensus-status-note"></div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 2단계: 주민 탐문 (시나리오에서 강제 진입) -->
+      <!-- 2단계: 주민 탐문 -->
       <div id="tab-interrogate" class="panel-content" style="display:none;">
         <div class="loc-desc" style="border-left-color: var(--accent-crimson);">
           이틀간의 수색을 마친 두 사람은 확보한 물증을 품에 지닌 채 마을 주민들과 마주 섰다. 이제 침묵과 거짓 뒤에 숨은 진실을 직접 추궁할 차례다.
@@ -1009,17 +988,17 @@
         <div id="npcListContainer"></div>
 
         <div style="margin-top:18px; padding:14px 16px; background:rgba(16,19,26,0.92); border:1px dashed var(--border-strong); border-radius:4px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <div style="font-family:var(--font-serif); font-size:0.86rem; color:var(--accent-parchment);">
+          <div style="font-family:var(--font-serif); font-size:0.86rem; color:var(--accent-parchment); flex:1; min-width:210px;">
             주민들에게 캐물을 만큼 캐물었다면, 이제 단서들을 한데 모아 정리할 시간이다.
           </div>
-          <div>
-            <button class="btn-primary" id="btnFinishInterrogate" style="padding:9px 18px; font-size:0.86rem;" onclick="advanceToDeduction()">탐문을 마치고 숙소로 돌아가 단서를 정리한다</button>
-            <span id="waitHostInterrogate" style="display:none; font-family:var(--font-serif); font-size:0.82rem; color:var(--accent-gold);">동행자(PC 1)와 탐문을 마친 뒤 다음 단계로 넘어간다.</span>
+          <div class="consensus-wrap">
+            <button class="btn-primary" id="btnFinishInterrogate" style="padding:9px 18px; font-size:0.86rem;" onclick="toggleStageConsensus('interrogate')">탐문을 마치고 숙소로 돌아가 단서를 정리한다</button>
+            <div id="noteInterrogate" class="consensus-status-note"></div>
           </div>
         </div>
       </div>
 
-      <!-- 3단계: 단서 대조 (시나리오에서 강제 진입) -->
+      <!-- 3단계: 단서 대조 -->
       <div id="tab-deduction" class="panel-content" style="display:none;">
         <div class="loc-desc" style="border-left-color: var(--accent-teal);">
           어스름한 여관방 탁자 위에 이틀간 모은 단서와 주민들의 진술을 모두 펼쳐 놓았다. 각자 다른 시야에서 본 조각들을 맞물려 사건의 실체를 꿰뚫어야 한다.
@@ -1036,17 +1015,17 @@
         <div id="solvedTruthsList"></div>
 
         <div style="margin-top:20px; padding:14px 16px; background:rgba(32,14,18,0.92); border:1px solid var(--accent-crimson); border-radius:4px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <div style="font-family:var(--font-serif); font-size:0.86rem; color:#fecaca;">
+          <div style="font-family:var(--font-serif); font-size:0.86rem; color:#fecaca; flex:1; min-width:210px;">
             밤이 깊어지며 자정이 가까워지고 있다. 단서 정리를 마치고 자리에서 일어설 차례다.
           </div>
-          <div>
-            <button class="btn-primary" id="btnFinishDeduction" style="padding:9px 18px; font-size:0.86rem;" onclick="advanceToClimax()">단서 정리를 마치고 밖의 이상 징후를 확인한다</button>
-            <span id="waitHostDeduction" style="display:none; font-family:var(--font-serif); font-size:0.82rem; color:var(--accent-gold);">동행자(PC 1)가 정리를 마치면 함께 움직인다.</span>
+          <div class="consensus-wrap">
+            <button class="btn-primary" id="btnFinishDeduction" style="padding:9px 18px; font-size:0.86rem;" onclick="toggleStageConsensus('deduction')">단서 정리를 마치고 밖의 이상 징후를 확인한다</button>
+            <div id="noteDeduction" class="consensus-status-note"></div>
           </div>
         </div>
       </div>
 
-      <!-- 4단계: 최종장 (시나리오에서 강제 진입 — 도달 전까지 완전 비공개) -->
+      <!-- 4단계: 최종장 -->
       <div id="tab-climax" class="panel-content" style="display:none;">
         <div id="climaxActiveArea">
           <div class="timer-box">
@@ -1120,7 +1099,7 @@
     <div style="display: flex; gap: 14px; justify-content: center; margin-top: 22px; flex-wrap: wrap;">
       <button class="btn-primary" onclick="downloadCreditCard()">크레딧 카드 저장 (.PNG)</button>
       <button class="btn-secondary" onclick="downloadHtmlLog()">전체 현장 녹취록 저장 (.HTML)</button>
-      <button class="btn-secondary" onclick="leaveCurrentRoom()">초기 화면으로 복귀</button>
+      <button class="btn-secondary" style="border-color: var(--accent-gold); color: var(--accent-gold);" onclick="terminateSessionAndReturnLobby()">세션 종료 및 새 게임 시작 (초기 화면으로)</button>
     </div>
   </div>
 </section>
@@ -1152,6 +1131,7 @@ const bgmTracks = {
 Object.values(bgmTracks).forEach(audio => {
   audio.loop = true;
   audio.volume = 0.5;
+  audio.preload = 'auto';
 });
 
 let currentTrackNum = 0;
@@ -1160,20 +1140,56 @@ let targetVolume = 0.5;
 let fadeInterval = null;
 
 function playBgmTrack(trackNum) {
-  if (currentTrackNum === trackNum) return;
-  const prevAudio = bgmTracks[currentTrackNum];
   const nextAudio = bgmTracks[trackNum];
-  currentTrackNum = trackNum;
+  if (!nextAudio) return;
 
   const labels = { 1: 'TRK-01 (수색)', 2: 'TRK-02 (위기)', 3: 'TRK-03 (종결)' };
   document.getElementById('bgmTrackLabel').innerText = labels[trackNum] || '';
 
-  if (fadeInterval) clearInterval(fadeInterval);
+  // 이미 같은 트랙이 선택되어 있고 실제로 재생 중이라면 유지
+  if (currentTrackNum === trackNum && !nextAudio.paused) {
+    return;
+  }
 
-  if (nextAudio) {
-    nextAudio.volume = 0;
-    nextAudio.muted = isBgmMuted;
-    nextAudio.play().catch(() => {});
+  // 다른 트랙은 즉시 정리하고, 이전 트랙이 재생 중일 때만 크로스페이드 대상에 포함
+  let prevAudio = null;
+  Object.entries(bgmTracks).forEach(([numStr, audio]) => {
+    const num = Number(numStr);
+    if (num !== trackNum) {
+      if (num === currentTrackNum && !audio.paused) {
+        prevAudio = audio;
+      } else {
+        audio.pause();
+        audio.currentTime = 0;
+      }
+    }
+  });
+
+  currentTrackNum = trackNum;
+  if (fadeInterval) {
+    clearInterval(fadeInterval);
+    fadeInterval = null;
+  }
+
+  nextAudio.muted = isBgmMuted;
+
+  // 이전 트랙이 실제로 재생 중이 아닐 경우(초기 진입 / 자동재생 차단 후 재시도) 즉시 목표 볼륨으로 재생 시도
+  if (!prevAudio) {
+    nextAudio.volume = targetVolume;
+    const playPromise = nextAudio.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // 브라우저 자동재생 정책으로 차단된 경우 다음 사용자 클릭 시 재시도할 수 있도록 paused 상태 유지
+      });
+    }
+    return;
+  }
+
+  // 이전 트랙이 재생 중이었다면 크로스페이드 전환
+  nextAudio.volume = 0;
+  const playPromise = nextAudio.play();
+  if (playPromise && typeof playPromise.catch === 'function') {
+    playPromise.catch(() => {});
   }
 
   let step = 0;
@@ -1188,10 +1204,14 @@ function playBgmTrack(trackNum) {
         prevAudio.currentTime = 0;
       }
     }
-    if (nextAudio) {
+    if (!nextAudio.paused) {
       nextAudio.volume = Math.min(targetVolume, targetVolume * ratio);
     }
-    if (step >= totalSteps) clearInterval(fadeInterval);
+    if (step >= totalSteps) {
+      clearInterval(fadeInterval);
+      fadeInterval = null;
+      if (!nextAudio.paused) nextAudio.volume = targetVolume;
+    }
   }, 50);
 }
 
@@ -1201,8 +1221,9 @@ function toggleBgmMute() {
   const btn = document.getElementById('bgmToggleBtn');
   btn.innerText = isBgmMuted ? '🔇 BGM OFF' : '🔊 BGM ON';
   btn.style.color = isBgmMuted ? '#8b949e' : 'var(--accent-gold)';
-  if (!isBgmMuted && currentTrackNum && bgmTracks[currentTrackNum].paused) {
-    bgmTracks[currentTrackNum].play().catch(() => {});
+  if (!isBgmMuted) {
+    const trackToPlay = currentTrackNum || 1;
+    playBgmTrack(trackToPlay);
   }
 }
 
@@ -1213,15 +1234,19 @@ function setBgmVolume(val) {
   }
 }
 
-document.addEventListener('click', () => {
-  if (currentTrackNum === 0) {
-    playBgmTrack(1);
-  } else if (!isBgmMuted && bgmTracks[currentTrackNum] && bgmTracks[currentTrackNum].paused) {
-    bgmTracks[currentTrackNum].play().catch(() => {});
+// 사용자 상호작용 발생 시 정지(paused) 상태인 현재 트랙을 언제든 재시도
+function resumeBlockedBgmOnGesture() {
+  if (isBgmMuted) return;
+  const trackToPlay = currentTrackNum || 1;
+  const audio = bgmTracks[trackToPlay];
+  if (audio && audio.paused) {
+    playBgmTrack(trackToPlay);
   }
-}, { once: false });
+}
+document.addEventListener('pointerdown', resumeBlockedBgmOnGesture);
+document.addEventListener('keydown', resumeBlockedBgmOnGesture);
 
-// ================= 1. 시나리오 고정 데이터 (소설/내레이션 톤 통일) =================
+// ================= 1. 시나리오 고정 데이터 =================
 const STAT_LABELS = { PHY: '체력', INT: '지능', AGI: '민첩', OBS: '관찰력' };
 
 const LOCATIONS = {
@@ -1466,10 +1491,13 @@ let localStats = { PHY: 3, INT: 3, AGI: 3, OBS: 3 };
 let isReady = false;
 let localTimerInterval = null;
 let endingRendered = false;
+let isAdvancingStage = false;
+let isResettingToHome = false;
 
 function saveSessionState(code, role) {
   try {
     localStorage.setItem('suhyangri_session', JSON.stringify({ roomCode: code, myRole: role, savedAt: Date.now() }));
+    sessionStorage.setItem('suhyangri_session', JSON.stringify({ roomCode: code, myRole: role, savedAt: Date.now() }));
     window.history.replaceState(null, '', `#${code}-${role}`);
   } catch (e) {}
 }
@@ -1477,27 +1505,70 @@ function saveSessionState(code, role) {
 function clearSessionState() {
   try {
     localStorage.removeItem('suhyangri_session');
+    sessionStorage.removeItem('suhyangri_session');
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
   } catch (e) {}
 }
 
+function resetClientToConnectScreen(noticeMessage) {
+  if (localTimerInterval) {
+    clearInterval(localTimerInterval);
+    localTimerInterval = null;
+  }
+  if (roomRef) {
+    try {
+      roomRef.child('logs').off();
+      roomRef.off();
+    } catch (e) {}
+  }
+
+  clearSessionState();
+  roomCode = null;
+  myRole = null;
+  roomRef = null;
+  roomData = null;
+  selectedClues = [];
+  localStats = { PHY: 3, INT: 3, AGI: 3, OBS: 3 };
+  isReady = false;
+  endingRendered = false;
+  isAdvancingStage = false;
+
+  document.body.classList.remove('urgent-mode');
+  ['lobbyScreen', 'gameScreen', 'endingScreen'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('active');
+  });
+  document.getElementById('connectScreen').classList.add('active');
+
+  document.getElementById('roomCodeBadge').style.display = 'none';
+  document.getElementById('myRoleBadge').style.display = 'none';
+  document.getElementById('apDisplay').style.display = 'none';
+  document.getElementById('suspicionDisplay').style.display = 'none';
+  document.getElementById('leaveRoomBtn').style.display = 'none';
+  document.getElementById('phaseDisplay').innerText = '신원 확인 대기';
+
+  const joinInput = document.getElementById('joinCodeInput');
+  if (joinInput) joinInput.value = '';
+  const chatLog = document.getElementById('chatLog');
+  if (chatLog) chatLog.innerHTML = '';
+
+  const readyBtn = document.getElementById('readyBtn');
+  if (readyBtn) {
+    readyBtn.innerText = '준비 완료 (READY)';
+    readyBtn.style.borderColor = 'var(--border-dim)';
+    readyBtn.style.color = 'var(--accent-parchment)';
+  }
+
+  playBgmTrack(1);
+  if (noticeMessage) {
+    alert(noticeMessage);
+  }
+}
+
 function applyPc2RoleRestrictions() {
   if (myRole !== 'pc2') return;
-  const hideIds = ['hostStartArea', 'startDay2Btn', 'btnPrologue1', 'btnPrologue2', 'btnNextLocation', 'btnFinishInterrogate', 'btnFinishDeduction'];
-  hideIds.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.style.display = 'none';
-  });
-  const showBlockIds = ['waitHostPrologue1', 'waitHostPrologue2', 'waitHostDay2'];
-  showBlockIds.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.style.display = 'block';
-  });
-  const showInlineIds = ['waitHostNextLoc', 'waitHostInterrogate', 'waitHostDeduction'];
-  showInlineIds.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.style.display = 'inline';
-  });
+  const hostArea = document.getElementById('hostStartArea');
+  if (hostArea) hostArea.style.display = 'none';
 }
 
 async function restoreSessionIfAvailable() {
@@ -1510,7 +1581,11 @@ async function restoreSessionIfAvailable() {
     targetRole = hashMatch[2].toLowerCase();
   } else {
     try {
-      const saved = JSON.parse(localStorage.getItem('suhyangri_session') || 'null');
+      const saved = JSON.parse(
+        sessionStorage.getItem('suhyangri_session') ||
+        localStorage.getItem('suhyangri_session') ||
+        'null'
+      );
       if (saved && saved.roomCode && saved.myRole) {
         targetCode = saved.roomCode;
         targetRole = saved.myRole;
@@ -1525,12 +1600,17 @@ async function restoreSessionIfAvailable() {
     return;
   }
 
+  const data = snap.val();
+  if (data.status === 'terminated') {
+    clearSessionState();
+    return;
+  }
+
   roomCode = targetCode;
   myRole = targetRole;
   roomRef = db.ref(`rooms/${roomCode}`);
   saveSessionState(roomCode, myRole);
 
-  const data = snap.val();
   const me = data[myRole] || {};
   isReady = !!me.ready;
   if (me.stats) localStats = { ...me.stats };
@@ -1567,10 +1647,34 @@ window.addEventListener('DOMContentLoaded', () => {
   restoreSessionIfAvailable();
 });
 
-// ================= 3. 방 생성 및 입장 =================
+// ================= 3. 방 생성 및 입장 / 세션 종료 =================
 function leaveCurrentRoom() {
-  clearSessionState();
-  location.reload();
+  if (!confirm('현재 세션에서 나가시겠습니까?')) return;
+  isResettingToHome = true;
+  resetClientToConnectScreen();
+  setTimeout(() => { isResettingToHome = false; }, 300);
+}
+
+async function terminateSessionAndReturnLobby() {
+  if (!confirm('현재 세션을 완전히 종료하고 초기 화면으로 돌아가시겠습니까? (양쪽 플레이어 모두 세션이 종료됩니다.)')) {
+    return;
+  }
+  isResettingToHome = true;
+  const targetRef = roomRef;
+  const finisherName = (roomData && roomData[myRole] && roomData[myRole].name) || (myRole ? myRole.toUpperCase() : '플레이어');
+
+  try {
+    if (targetRef) {
+      await targetRef.update({
+        status: 'terminated',
+        terminatedBy: finisherName,
+        terminatedAt: Date.now()
+      });
+    }
+  } catch (e) {}
+
+  resetClientToConnectScreen();
+  setTimeout(() => { isResettingToHome = false; }, 300);
 }
 
 function generateCode() {
@@ -1587,10 +1691,11 @@ async function createRoom() {
   roomRef = db.ref(`rooms/${roomCode}`);
 
   const initialRoom = {
-    status: 'lobby', // lobby -> prologue1 -> prologue2 -> day1 -> night_interlude -> day2 -> interrogate -> deduction -> climax -> ended
+    status: 'lobby', // lobby -> prologue1 -> prologue2 -> day1 -> night_interlude -> day2 -> interrogate -> deduction -> climax -> ended -> terminated
     relation: '서로의 등을 맡긴 파트너',
     routeIndex: 0,
     currentLoc: 'DOCK',
+    stageReady: { pc1: false, pc2: false },
     locAttempts: {},
     suspicion: 0,
     chaseCleared: false,
@@ -1621,6 +1726,11 @@ async function joinRoom() {
     alert('존재하지 않는 사건 코드다.');
     return;
   }
+  const data = snap.val();
+  if (data.status === 'terminated') {
+    alert('이미 종료된 세션 코드다. 새로운 사건 기록을 개설해 주세요.');
+    return;
+  }
   roomCode = code;
   myRole = 'pc2';
   roomRef = db.ref(`rooms/${roomCode}`);
@@ -1641,6 +1751,9 @@ function enterLobby() {
   document.getElementById('lobbyRoomCodeText').innerText = roomCode;
   document.getElementById('mySheetTitle').innerText = `내 인물 신원 기록 (${myRole.toUpperCase()})`;
 
+  const hostArea = document.getElementById('hostStartArea');
+  if (hostArea) hostArea.style.display = myRole === 'pc1' ? 'block' : 'none';
+
   if (myRole === 'pc2') {
     applyPc2RoleRestrictions();
     document.getElementById('myCharName').value = '윤하율';
@@ -1659,8 +1772,23 @@ function enterLobby() {
 // ================= 4. 실시간 Firebase 동기화 리스너 =================
 function attachRealtimeListeners() {
   roomRef.on('value', (snapshot) => {
-    roomData = snapshot.val();
-    if (!roomData) return;
+    const val = snapshot.val();
+    if (!val) {
+      if (!isResettingToHome && roomCode) {
+        resetClientToConnectScreen('세션이 종료되어 초기 화면으로 복귀합니다.');
+      }
+      return;
+    }
+
+    roomData = val;
+
+    if (roomData.status === 'terminated') {
+      if (!isResettingToHome) {
+        const who = roomData.terminatedBy || '동행자';
+        resetClientToConnectScreen(`${who}님이 세션을 종료했습니다. 초기 화면으로 돌아갑니다.`);
+      }
+      return;
+    }
 
     const activeStatuses = ['prologue1', 'prologue2', 'day1', 'night_interlude', 'day2', 'interrogate', 'deduction', 'climax'];
     if (roomData.status === 'lobby') {
@@ -1801,74 +1929,146 @@ function updateLobbyUI() {
   }
 }
 
-// ================= 시나리오 강제 진행 흐름 =================
-// 서막 I -> 서막 II -> 1일 차(선착장->회관->잡화점) -> 1일 차 심야 -> 2일 차(사당->분교->양수장) -> 주민 탐문 -> 단서 대조 -> 최종장
+// ================= 양측 합의(2인 동의) 기반 시나리오 진행 시스템 =================
 async function hostStartGame() {
-  await roomRef.update({ status: 'prologue1', routeIndex: 0, currentLoc: 'DOCK' });
+  await roomRef.update({
+    status: 'prologue1',
+    routeIndex: 0,
+    currentLoc: 'DOCK',
+    stageReady: { pc1: false, pc2: false }
+  });
   pushLog('system', '서막 — 고립', `폭우가 낡은 콘크리트 다리를 집어삼킨 순간, 외부로 이어지는 모든 길이 끊어졌다. [${roomData.pc1.name}]와(과) [${roomData.pc2.name}]는 붉은 물안개가 낮게 깔린 낯선 마을 '수향리' 어귀에 고립되었다. 당장 비를 피하고 하룻밤 머물 곳부터 찾아야 한다.`);
 }
 
-async function advancePrologueTo2() {
-  if (myRole !== 'pc1') return;
-  await roomRef.update({ status: 'prologue2' });
-  pushLog('system', '마을 회관', `마을 회관의 이장 최만석은 인자한 웃음 뒤에 묘한 경계심을 감춘 채 여관방을 내어주며 “밤에는 절대 저수지 선착장 쪽으로 나가지 마쇼”라는 기이한 경고를 남겼다. 그리고 방으로 향하던 두 사람의 시야에, 붉게 물든 저수지와 데크 위의 수상한 진흙 자국이 들어왔다.`);
-}
+async function toggleStageConsensus(stageKey) {
+  if (!roomRef || !roomData || !myRole || isAdvancingStage) return;
 
-async function finishPrologueStartDay1() {
-  if (myRole !== 'pc1') return;
-  await roomRef.update({ status: 'day1', routeIndex: 0, currentLoc: 'DOCK' });
-  pushLog('system', '1일 차 개시 — 저수지 선착장', `방금 여관방 창문 너머로 보았던 젖은 발자국을 확인하기 위해, 두 사람은 어둠이 깔린 [저수지 선착장]으로 함께 발을 옮겼다.`);
-}
+  // 구역 탐색 이동의 경우 최소 1회 이상 조사 완료 조건 확인
+  if (stageKey === 'explore_move') {
+    const activeLocKey = roomData.currentLoc || 'DOCK';
+    const totalUsedHere = getMyLocAttempts(activeLocKey) + getPartnerLocAttempts(activeLocKey);
+    if (totalUsedHere === 0) return;
+  }
 
-async function advanceToNextLocation() {
-  if (myRole !== 'pc1') return;
-  const idx = roomData.routeIndex || 0;
+  const currentReady = roomData.stageReady || {};
+  const myNextReady = !currentReady[myRole];
+  const partnerRole = myRole === 'pc1' ? 'pc2' : 'pc1';
+  const partnerReady = !!currentReady[partnerRole];
+  const myName = roomData[myRole].name;
 
-  if (idx === 2 && roomData.status === 'day1') {
-    await roomRef.update({ status: 'night_interlude' });
-    pushLog('system', '1일 차 심야', '해가 저물고 짙은 물안개가 마을 전체를 삼켰다. 여관방으로 돌아온 자정, 전등이 나가며 문틈으로 축축하게 젖은 붉은 부적이 밀려 들어왔다. 동행자와 각자 알아낸 단서들을 나누어 짚어본 뒤, 동이 트는 대로 다음 날 수색에 나서야겠다.');
+  // 둘 다 준비 완료가 되는 순간: 즉시 다음 단계로 전환
+  if (myNextReady && partnerReady) {
+    isAdvancingStage = true;
+    try {
+      await executeStageTransition(stageKey);
+    } finally {
+      isAdvancingStage = false;
+    }
     return;
   }
 
-  if (idx >= SCENARIO_ROUTE.length - 1) {
-    await roomRef.update({ status: 'interrogate' });
-    pushLog('system', '주민 대면', '이틀간의 수색을 마친 두 사람은 확보한 물증을 품에 지닌 채 마을 주민들과 마주 섰다. 이제 침묵과 거짓 뒤에 숨은 진실을 직접 추궁할 차례다.');
-    return;
+  // 한 사람만 먼저 준비/취소한 경우 상태 동기화
+  await roomRef.child(`stageReady/${myRole}`).set(myNextReady);
+  if (myNextReady) {
+    pushLog(
+      'system',
+      '이동 대기',
+      `${myName}님이 다음 단계로 넘어갈 준비를 마쳤습니다. (동행자도 버튼을 누르면 함께 이동합니다)`
+    );
+  } else {
+    pushLog(
+      'system',
+      '준비 취소',
+      `${myName}님이 이동 준비를 취소하고 대화를 이어갑니다.`
+    );
+  }
+}
+
+async function executeStageTransition(stageKey) {
+  const resetReady = { pc1: false, pc2: false };
+
+  if (stageKey === 'prologue1') {
+    await roomRef.update({ status: 'prologue2', stageReady: resetReady });
+    pushLog('system', '마을 회관', `마을 회관의 이장 최만석은 인자한 웃음 뒤에 묘한 경계심을 감춘 채 여관방을 내어주며 “밤에는 절대 저수지 선착장 쪽으로 나가지 마쇼”라는 기이한 경고를 남겼다. 그리고 방으로 향하던 두 사람의 시야에, 붉게 물든 저수지와 데크 위의 수상한 진흙 자국이 들어왔다.`);
+  } else if (stageKey === 'prologue2') {
+    await roomRef.update({
+      status: 'day1',
+      routeIndex: 0,
+      currentLoc: 'DOCK',
+      stageReady: resetReady
+    });
+    pushLog('system', '1일 차 개시 — 저수지 선착장', `방금 여관방 창문 너머로 보았던 젖은 발자국을 확인하기 위해, 두 사람은 어둠이 깔린 [저수지 선착장]으로 함께 발을 옮겼다.`);
+  } else if (stageKey === 'explore_move') {
+    const idx = roomData.routeIndex || 0;
+    if (idx === 2 && roomData.status === 'day1') {
+      await roomRef.update({ status: 'night_interlude', stageReady: resetReady });
+      pushLog('system', '1일 차 심야', '해가 저물고 짙은 물안개가 마을 전체를 삼켰다. 여관방으로 돌아온 자정, 전등이 나가며 문틈으로 축축하게 젖은 붉은 부적이 밀려 들어왔다. 동행자와 각자 알아낸 단서들을 나누어 짚어본 뒤, 동이 트는 대로 다음 날 수색에 나서야겠다.');
+      return;
+    }
+    if (idx >= SCENARIO_ROUTE.length - 1) {
+      await roomRef.update({ status: 'interrogate', stageReady: resetReady });
+      pushLog('system', '주민 대면', '이틀간의 수색을 마친 두 사람은 확보한 물증을 품에 지닌 채 마을 주민들과 마주 섰다. 이제 침묵과 거짓 뒤에 숨은 진실을 직접 추궁할 차례다.');
+      return;
+    }
+    const nextIdx = idx + 1;
+    const nextStep = SCENARIO_ROUTE[nextIdx];
+    await roomRef.update({
+      routeIndex: nextIdx,
+      currentLoc: nextStep.key,
+      stageReady: resetReady
+    });
+    pushLog('system', `동행 이동 — ${LOCATIONS[nextStep.key].name}`, nextStep.moveLog);
+  } else if (stageKey === 'night_interlude') {
+    const nextStep = SCENARIO_ROUTE[3];
+    await roomRef.update({
+      status: 'day2',
+      routeIndex: 3,
+      currentLoc: nextStep.key,
+      stageReady: resetReady
+    });
+    pushLog('system', `2일 차 개시 — ${LOCATIONS[nextStep.key].name}`, nextStep.moveLog);
+  } else if (stageKey === 'interrogate') {
+    await roomRef.update({ status: 'deduction', stageReady: resetReady });
+    pushLog('system', '단서 정리', '어스름한 여관방 탁자 위에 이틀간 모은 단서와 주민들의 진술을 모두 펼쳐 놓았다. 각자 다른 시야에서 본 조각들을 맞물려 사건의 실체를 꿰뚫어야 한다.');
+  } else if (stageKey === 'deduction') {
+    await roomRef.update({
+      status: 'climax',
+      timerEndAt: Date.now() + 180000,
+      stageReady: resetReady
+    });
+    pushLog('system', '돌발 사태!', '자정이 다가오는 순간, 저수지 너머 양수장 제어실 쪽에서 지축을 흔드는 굉음이 울려 퍼졌다! 뛰쳐나간 두 사람 앞에 붉은 우비를 입은 강도현이 모습을 드러냈다!');
+  }
+}
+
+function renderConsensusButtonUI(btnId, noteId, defaultLabel) {
+  const btn = document.getElementById(btnId);
+  const note = document.getElementById(noteId);
+  if (!btn || !note || !roomData) return;
+
+  const partnerRole = myRole === 'pc1' ? 'pc2' : 'pc1';
+  const partnerName = (roomData[partnerRole] && roomData[partnerRole].name) || '동행자';
+  const stageReady = roomData.stageReady || {};
+  const myStageReady = !!stageReady[myRole];
+  const partnerStageReady = !!stageReady[partnerRole];
+
+  if (myStageReady) {
+    btn.classList.add('btn-ready-active');
+    btn.innerText = '✓ 다음 단계 이동 준비 완료 (준비 취소)';
+  } else {
+    btn.classList.remove('btn-ready-active');
+    btn.innerText = defaultLabel;
   }
 
-  const nextIdx = idx + 1;
-  const nextStep = SCENARIO_ROUTE[nextIdx];
-  await roomRef.update({
-    routeIndex: nextIdx,
-    currentLoc: nextStep.key
-  });
-  pushLog('system', `동행 이동 — ${LOCATIONS[nextStep.key].name}`, nextStep.moveLog);
-}
-
-async function hostStartDay2() {
-  if (myRole !== 'pc1') return;
-  const nextStep = SCENARIO_ROUTE[3];
-  await roomRef.update({
-    status: 'day2',
-    routeIndex: 3,
-    currentLoc: nextStep.key
-  });
-  pushLog('system', `2일 차 개시 — ${LOCATIONS[nextStep.key].name}`, nextStep.moveLog);
-}
-
-async function advanceToDeduction() {
-  if (myRole !== 'pc1') return;
-  await roomRef.update({ status: 'deduction' });
-  pushLog('system', '단서 정리', '어스름한 여관방 탁자 위에 이틀간 모은 단서와 주민들의 진술을 모두 펼쳐 놓았다. 각자 다른 시야에서 본 조각들을 맞물려 사건의 실체를 꿰뚫어야 한다.');
-}
-
-async function advanceToClimax() {
-  if (myRole !== 'pc1') return;
-  await roomRef.update({
-    status: 'climax',
-    timerEndAt: Date.now() + 180000
-  });
-  pushLog('system', '돌발 사태!', '자정이 다가오는 순간, 저수지 너머 양수장 제어실 쪽에서 지축을 흔드는 굉음이 울려 퍼졌다! 뛰쳐나간 두 사람 앞에 붉은 우비를 입은 강도현이 모습을 드러냈다!');
+  if (partnerStageReady && !myStageReady) {
+    note.className = 'consensus-status-note';
+    note.innerText = `※ ${partnerName}님이 다음 단계로 넘어갈 준비를 마쳤습니다. 버튼을 누르면 함께 이동합니다.`;
+  } else if (myStageReady && !partnerStageReady) {
+    note.className = 'consensus-status-note waiting';
+    note.innerText = `${partnerName}님의 동의를 기다리는 중입니다... (대화를 더 이어가려면 '준비 취소' 클릭)`;
+  } else {
+    note.className = 'consensus-status-note';
+    note.innerText = '';
+  }
 }
 
 // ================= 6. 메인 게임 UI & 판정 동기화 =================
@@ -1990,12 +2190,14 @@ function updateGameUI() {
     stageTitle.innerText = '서막 I — 고립과 피신';
     stageSub.innerText = 'PROLOGUE I';
     document.getElementById('phaseDisplay').innerText = '서막 I: 고립과 피신';
+    renderConsensusButtonUI('btnPrologue1', 'notePrologue1', '마을 회관으로 들어가 하룻밤 묵을 곳을 청한다');
   } else if (st === 'prologue2') {
     setVisibleStagePanel('explore');
     p2Box.style.display = 'block';
     stageTitle.innerText = '서막 II — 이장의 기이한 경고';
     stageSub.innerText = 'PROLOGUE II';
     document.getElementById('phaseDisplay').innerText = '서막 II: 기이한 경고';
+    renderConsensusButtonUI('btnPrologue2', 'notePrologue2', '짐을 내려놓고, 방금 본 이상한 흔적을 확인하러 나선다');
   } else if (st === 'day1' || st === 'day2') {
     setVisibleStagePanel('explore');
     mainArea.style.display = 'block';
@@ -2012,6 +2214,7 @@ function updateGameUI() {
     stageSub.innerText = 'NIGHT INTERLUDE';
     document.getElementById('phaseDisplay').innerText = '1일 차 심야: 여관방의 정전';
     renderLocations();
+    renderConsensusButtonUI('startDay2Btn', 'noteDay2', '동이 트자마자 2일 차 수색에 나선다');
   } else if (st === 'interrogate') {
     setVisibleStagePanel('interrogate');
     const interCount = Object.keys(roomData.interrogatedTriggers || {}).length;
@@ -2019,6 +2222,7 @@ function updateGameUI() {
     stageSub.innerText = 'INTERROGATION';
     document.getElementById('phaseDisplay').innerText = '주민 탐문: 진실 추궁';
     renderNpcList();
+    renderConsensusButtonUI('btnFinishInterrogate', 'noteInterrogate', '탐문을 마치고 숙소로 돌아가 단서를 정리한다');
   } else if (st === 'deduction') {
     setVisibleStagePanel('deduction');
     const truthCnt = Object.keys(roomData.solvedTruths || {}).length;
@@ -2026,6 +2230,7 @@ function updateGameUI() {
     stageSub.innerText = 'DEDUCTION';
     document.getElementById('phaseDisplay').innerText = '단서 대조: 사건의 재구성';
     renderDeductionBoard();
+    renderConsensusButtonUI('btnFinishDeduction', 'noteDeduction', '단서 정리를 마치고 밖의 이상 징후를 확인한다');
   } else if (st === 'climax') {
     setVisibleStagePanel('climax');
     document.body.classList.add('urgent-mode');
@@ -2058,7 +2263,6 @@ function renderLocations() {
   document.getElementById('partnerLocQuotaBadge').innerText =
     `${partnerName} 잔여 조사: ${partnerRemain} / 2회`;
 
-  // 지나온 장소만 회상용으로 표시하고, 앞으로 갈 장소는 절대 노출하지 않음
   const historyEl = document.getElementById('visitedHistoryLine');
   const visitedCount = roomData.status === 'night_interlude' ? curIdx + 1 : curIdx;
   if (visitedCount > 0) {
@@ -2106,7 +2310,7 @@ function renderLocations() {
     list.appendChild(card);
   });
 
-  // 다음 구역 동행 이동 UI (다음 장소 스포일러 없이 서사 문구만 사용)
+  // 다음 구역 동행 이동 UI (양측 합의 전환)
   const nextBox = document.getElementById('nextLocationBox');
   const nextHint = document.getElementById('nextLocHintText');
   const nextBtn = document.getElementById('btnNextLocation');
@@ -2119,22 +2323,25 @@ function renderLocations() {
     const spotsDoneCount = cur.spots.filter(s => doneSpots[s.id]).length;
     const allWrapped = (myRemain === 0 && partnerRemain === 0) || spotsDoneCount >= cur.spots.length;
 
+    let defaultMoveLabel = '이 구역을 떠나 다음 행적을 쫓는다';
     if (curIdx === 2) {
-      nextBtn.innerText = '첫날 수색을 마치고 여관방으로 함께 돌아간다';
+      defaultMoveLabel = '첫날 수색을 마치고 여관방으로 함께 돌아간다';
     } else if (curIdx >= SCENARIO_ROUTE.length - 1) {
-      nextBtn.innerText = '모든 구역 수색을 마치고 마을 주민들을 찾아간다';
-    } else {
-      nextBtn.innerText = '이 구역을 떠나 다음 행적을 쫓는다';
+      defaultMoveLabel = '모든 구역 수색을 마치고 마을 주민들을 찾아간다';
     }
 
     if (totalUsedHere === 0) {
       nextBtn.disabled = true;
+      nextBtn.classList.remove('btn-ready-active');
+      nextBtn.innerText = defaultMoveLabel;
+      document.getElementById('noteNextLocation').innerText = '';
       nextHint.innerText = '먼저 현재 구역을 최소 1회 이상 조사해야 발걸음을 옮길 수 있다.';
     } else {
       nextBtn.disabled = false;
       nextHint.innerText = allWrapped
-        ? '이 구역의 수색을 마쳤다! 두 사람이 함께 다음 행적을 쫓아 이동할 수 있다.'
-        : `현재 구역 잔여 조사 — 나 ${myRemain}회 / ${partnerName} ${partnerRemain}회 (원하면 지금 이동 가능)`;
+        ? '이 구역의 수색을 마쳤다! 두 사람이 모두 동의하면 다음 행적을 쫓아 이동한다.'
+        : `현재 구역 잔여 조사 — 나 ${myRemain}회 / ${partnerName} ${partnerRemain}회 (두 사람 모두 동의 시 이동)`;
+      renderConsensusButtonUI('btnNextLocation', 'noteNextLocation', defaultMoveLabel);
     }
   }
 }
@@ -2399,8 +2606,6 @@ async function combineClues() {
 }
 
 // ================= 9. 클라이맥스 타임어택 & 비대칭 와이어 해체 =================
-
-
 function startSyncedTimer() {
   if (localTimerInterval) return;
   localTimerInterval = setInterval(() => {
