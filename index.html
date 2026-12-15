@@ -1493,13 +1493,20 @@ function attachRealtimeListeners() {
 
   roomRef.child('logs').on('child_added', (snap) => {
     const l = snap.val();
+    let displayText = l.text;
+    let displayClass = l.type;
+    if (l.privateTo && l.privateTo !== myRole) {
+      if (!l.publicText) return;
+      displayText = l.publicText;
+      displayClass = 'system';
+    }
     const chatLog = document.getElementById('chatLog');
     const div = document.createElement('div');
-    div.className = `msg ${l.type}`;
-    if (l.type === 'pc1' || l.type === 'pc2') {
-      div.innerHTML = `<div class="msg-sender">${l.sender}</div><div>${l.text}</div>`;
+    div.className = `msg ${displayClass}`;
+    if (displayClass === 'pc1' || displayClass === 'pc2') {
+      div.innerHTML = `<div class="msg-sender">${l.sender}</div><div>${displayText}</div>`;
     } else {
-      div.innerHTML = `<strong>[${l.sender}]</strong> ${l.text}`;
+      div.innerHTML = `<strong>[${l.sender}]</strong> ${displayText}`;
     }
     chatLog.appendChild(div);
     chatLog.scrollTop = chatLog.scrollHeight;
@@ -1625,10 +1632,16 @@ async function hostStartDay2() {
 }
 
 // ================= 6. 메인 게임 UI & 판정 동기화 =================
-function pushLog(type, sender, text) {
-  roomRef.child('logs').push({
-    type, sender, text, time: new Date().toLocaleTimeString()
-  });
+function pushLog(type, sender, text, opts = {}) {
+  const payload = {
+    type,
+    sender,
+    text,
+    time: new Date().toLocaleTimeString()
+  };
+  if (opts.privateTo) payload.privateTo = opts.privateTo;
+  if (opts.publicText) payload.publicText = opts.publicText;
+  roomRef.child('logs').push(payload);
 }
 
 function sendChat() {
@@ -1672,7 +1685,6 @@ function updateGameUI() {
   p2Box.style.display = roomData.status === 'prologue2' ? 'block' : 'none';
   mainArea.style.display = isPrologue ? 'none' : 'block';
 
-  // 프롤로그 중에는 탐문/추리/제어실 탭 비활성 느낌 처리
   document.getElementById('tabBtnInterrogate').style.opacity = isPrologue ? '0.45' : '1';
   document.getElementById('tabBtnDeduction').style.opacity = isPrologue ? '0.45' : '1';
 
@@ -1758,7 +1770,15 @@ async function investigate(spotId) {
   const nextAp = Math.max(0, roomData.ap - 1);
   let nextSuspicion = roomData.suspicion;
 
-  pushLog('dice', `판정 기록 (${myChar.name})`, `[${spot.title}] ${STAT_LABELS[spot.stat]} 판정 → 1d20 = ${roll} (목표 ${dc}) ⇒ ${isSuccess ? '성공' : '실패'}`);
+  pushLog(
+    'dice',
+    `판정 기록 (${myChar.name})`,
+    `[${spot.title}] ${STAT_LABELS[spot.stat]} 판정 → 1d20 = ${roll} (목표 ${dc}) ⇒ ${isSuccess ? '성공' : '실패'}`,
+    {
+      privateTo: myRole,
+      publicText: `${myChar.name}이(가) [${loc.name}]의 '${spot.title}' 쪽을 유심히 살피고 있다...`
+    }
+  );
 
   const updates = {
     ap: nextAp,
@@ -1766,10 +1786,31 @@ async function investigate(spotId) {
   };
 
   if (isSuccess) {
-    pushLog('system', '단서 포착', `${spot.succ} → ${spot.clueName}`);
-    updates[`clues/${spot.clueId}`] = { id: spot.clueId, name: spot.clueName, text: spot.succ };
+    pushLog(
+      'system',
+      `단서 포착 (${myChar.name} 시야)`,
+      `${spot.succ} → ${spot.clueName} (※ [Ⅲ. 단서 대조] 탭에서 공유하거나 대사로 직접 알려줄 수 있다)`,
+      { privateTo: myRole }
+    );
+    updates[`clues/${spot.clueId}`] = {
+      id: spot.clueId,
+      name: spot.clueName,
+      text: spot.succ,
+      owner: myRole,
+      shared: false
+    };
   } else {
-    pushLog('system', '수색 난항', spot.fail);
+    pushLog(
+      'system',
+      `수색 난항 (${myChar.name} 시야)`,
+      spot.fail,
+      {
+        privateTo: myRole,
+        publicText: spot.suspicion
+          ? `${myChar.name} 쪽에서 요란한 소리가 울려 퍼지며 주변의 시선이 쏠렸다! (마을 의심도 +${spot.suspicion}%)`
+          : `${myChar.name}이(가) 미간을 찌푸리며 한발 물러섰다. 별다른 소득은 없었던 모양이다.`
+      }
+    );
     if (spot.suspicion) {
       nextSuspicion += spot.suspicion;
       updates.suspicion = nextSuspicion;
@@ -1782,7 +1823,7 @@ async function investigate(spotId) {
   } else if (nextAp === 0) {
     if (roomData.status === 'day1') {
       updates.status = 'night_interlude';
-      pushLog('system', '1일 차 심야', '해가 저물고 짙은 물안개가 마을 전체를 삼켰다. 여관방으로 돌아와 동행자와 지금까지 손에 넣은 단서들을 짚어본 뒤, 동이 트는 대로 다음 날 조사에 나서야겠다.');
+      pushLog('system', '1일 차 심야', '해가 저물고 짙은 물안개가 마을 전체를 삼켰다. 여관방으로 돌아와 동행자와 각자 알아낸 단서들을 나누어 짚어본 뒤, 동이 트는 대로 다음 날 조사에 나서야겠다.');
     } else if (roomData.status === 'day2') {
       updates.status = 'climax';
       updates.timerEndAt = Date.now() + 180000;
@@ -1797,15 +1838,17 @@ async function investigate(spotId) {
 function renderNpcList() {
   const container = document.getElementById('npcListContainer');
   container.innerHTML = '';
-  const cluesArr = Object.values(roomData.clues || {});
+  const accessibleClues = Object.values(roomData.clues || {}).filter(
+    c => !c.owner || c.owner === myRole || c.shared
+  );
 
   NPCS.forEach(npc => {
     const card = document.createElement('div');
     card.className = 'npc-card';
 
-    const optionsHtml = cluesArr.length === 0
-      ? `<option value="">내밀 수 있는 단서가 없다</option>`
-      : cluesArr.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    const optionsHtml = accessibleClues.length === 0
+      ? `<option value="">직접 확인하거나 공유받은 단서가 없다</option>`
+      : accessibleClues.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
 
     card.innerHTML = `
       <div class="npc-header">
@@ -1815,7 +1858,7 @@ function renderNpcList() {
       <div class="npc-vn-dialogue">${npc.defaultQuote}</div>
       <div class="npc-present-row">
         <select id="select_${npc.id}">${optionsHtml}</select>
-        <button class="btn-secondary" ${cluesArr.length === 0 ? 'disabled' : ''} onclick="presentClueToNpc('${npc.id}')">단서를 내밀어 추궁한다</button>
+        <button class="btn-secondary" ${accessibleClues.length === 0 ? 'disabled' : ''} onclick="presentClueToNpc('${npc.id}')">단서를 내밀어 추궁한다</button>
       </div>
     `;
     container.appendChild(card);
@@ -1832,23 +1875,49 @@ async function presentClueToNpc(npcId) {
   const clueObj = roomData.clues[clueId];
   const triggerKey = `${npcId}_${clueId}`;
 
-  pushLog('interrogation', `탐문 (${myName} → ${npc.name})`, `[${clueObj.name}]을(를) 내밀며 숨기고 있는 사실을 추궁했다.`);
+  pushLog(
+    'interrogation',
+    `탐문 (${myName} → ${npc.name})`,
+    `[${clueObj.name}]을(를) 내밀며 숨기고 있는 사실을 추궁했다.`,
+    {
+      privateTo: myRole,
+      publicText: `${myName}이(가) ${npc.name}에게 다가가 무언가를 내밀며 낮게 추궁하고 있다...`
+    }
+  );
 
   if (roomData.interrogatedTriggers && roomData.interrogatedTriggers[triggerKey]) {
-    pushLog('system', npc.name, '“이미 그 이야기는 하지 않았소…” (더 이상 새로운 반응이 나오지 않는다)');
+    pushLog('system', npc.name, '“이미 그 이야기는 하지 않았소…” (더 이상 새로운 반응이 나오지 않는다)', { privateTo: myRole });
     return;
   }
 
   const hit = npc.triggers[clueId];
   if (hit) {
-    pushLog('interrogation', `${npc.name}의 동요`, `${hit.reply} → ${hit.clueName} 확보!`);
+    pushLog(
+      'interrogation',
+      `${npc.name}의 동요 (${myName} 시야)`,
+      `${hit.reply} → ${hit.clueName} 확보!`,
+      {
+        privateTo: myRole,
+        publicText: `${npc.name}의 안색이 하얗게 질리며 목소리가 크게 떨리기 시작했다. ${myName}이(가) 결정적인 증언을 끌어낸 듯하다.`
+      }
+    );
     await roomRef.update({
       [`interrogatedTriggers/${triggerKey}`]: true,
-      [`clues/${hit.clueId}`]: { id: hit.clueId, name: hit.clueName, text: hit.reply }
+      [`clues/${hit.clueId}`]: {
+        id: hit.clueId,
+        name: hit.clueName,
+        text: hit.reply,
+        owner: myRole,
+        shared: false
+      }
     });
   } else {
     const nextSuspicion = roomData.suspicion + 10;
-    pushLog('system', '추궁 빗나감', `${npc.name}이(가) 싸늘한 눈빛으로 입을 다물며 경계심을 높였다. (마을 의심도 +10%)`);
+    pushLog(
+      'system',
+      '추궁 빗나감',
+      `${npc.name}이(가) 싸늘한 눈빛으로 입을 다물며 경계심을 높였다. (마을 의심도 +10%)`
+    );
     const updates = { suspicion: nextSuspicion };
     if (nextSuspicion >= 100) {
       updates.status = 'ended';
@@ -1858,16 +1927,65 @@ async function presentClueToNpc(npcId) {
   }
 }
 
-// ================= 8. 단서 대조 보드 동기화 =================
+// ================= 8. 단서 대조 보드 동기화 (비대칭 시야 & 공유) =================
+async function shareClueWithPartner(event, clueId) {
+  event.stopPropagation();
+  const clue = roomData.clues && roomData.clues[clueId];
+  if (!clue || clue.shared) return;
+  const myName = roomData[myRole].name;
+
+  await roomRef.child(`clues/${clueId}/shared`).set(true);
+  pushLog(
+    'system',
+    `단서 공유 (${myName})`,
+    `${myName}이(가) 손에 넣은 ${clue.name}을(를) 동행자에게 건네며 내용을 공유했다.
+「${clue.text}」`
+  );
+}
+
 function renderDeductionBoard() {
   const grid = document.getElementById('clueBoardGrid');
   grid.innerHTML = '';
   const clues = Object.values(roomData.clues || {});
+  const partnerRole = myRole === 'pc1' ? 'pc2' : 'pc1';
+  const partnerName = roomData[partnerRole] ? roomData[partnerRole].name : '동행자';
+
   clues.forEach(clue => {
     const div = document.createElement('div');
+    const isMine = !clue.owner || clue.owner === myRole;
+    const isVisible = isMine || clue.shared;
     const isSel = selectedClues.includes(clue.id);
+
     div.className = `clue-item ${isSel ? 'selected' : ''}`;
-    div.innerHTML = `<strong>${clue.name}</strong><p>${clue.text}</p>`;
+    if (!isVisible) {
+      div.style.opacity = '0.78';
+      div.style.borderStyle = 'dashed';
+    }
+
+    let badgeHtml = '';
+    if (clue.shared) {
+      badgeHtml = `<span style="display:inline-block; font-family:var(--font-mono); font-size:0.7rem; color:var(--accent-teal); margin-bottom:4px;">[공유 완료 — 양측 열람 가능]</span>`;
+    } else if (isMine) {
+      badgeHtml = `<span style="display:inline-block; font-family:var(--font-mono); font-size:0.7rem; color:var(--accent-gold); margin-bottom:4px;">[내 시야 확보 — 미공유]</span>`;
+    } else {
+      badgeHtml = `<span style="display:inline-block; font-family:var(--font-mono); font-size:0.7rem; color:#f87171; margin-bottom:4px;">[${partnerName} 확보 — 비공개]</span>`;
+    }
+
+    const bodyText = isVisible
+      ? clue.text
+      : `※ ${partnerName}이(가) 발견한 단서다. 직접 대사로 물어보거나 동행자가 단서를 공유해 주어야 상세 내용을 확인할 수 있다.`;
+
+    const shareBtnHtml = (isMine && !clue.shared)
+      ? `<div style="margin-top:8px;"><button class="btn-secondary" style="padding:4px 10px; font-size:0.76rem; border-color:var(--accent-gold); color:var(--accent-gold);" onclick="shareClueWithPartner(event, '${clue.id}')">동행자에게 단서 공유하기</button></div>`
+      : '';
+
+    div.innerHTML = `
+      ${badgeHtml}
+      <strong>${clue.name}</strong>
+      <p>${bodyText}</p>
+      ${shareBtnHtml}
+    `;
+
     div.onclick = () => {
       if (isSel) selectedClues = selectedClues.filter(id => id !== clue.id);
       else if (selectedClues.length < 2) selectedClues.push(clue.id);
@@ -1895,7 +2013,7 @@ async function combineClues() {
   if (match) {
     await roomRef.child(`solvedTruths/${match.id}`).set(match);
     document.getElementById('deductionFeedback').innerText = `모순 포착! ${match.title}의 실체가 드러났다!`;
-    pushLog('system', '진실 해독', `흩어져 있던 조각이 하나로 맞물렸다! ${match.title} — ${match.desc}`);
+    pushLog('system', '진실 해독', `두 사람이 각자 지닌 조각이 하나로 맞물렸다! ${match.title} — ${match.desc}`);
   } else {
     document.getElementById('deductionFeedback').innerText = '이 두 단서만으로는 뚜렷한 연결점이 보이지 않는다.';
   }
