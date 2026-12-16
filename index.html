@@ -2,975 +2,855 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#040605">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>수향리(水鄕里) : 수몰선 아래의 묵시</title>
-<!-- Google Fonts: 명조체(Noto Serif KR) + 타자기/모노(JetBrains Mono) + 고딕(Noto Sans KR) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <!-- Firebase SDK -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
+  /* =========================================================
+     팔레트: 저수지 바닥의 탁한 녹흑색 + 뼈빛 글자 + 녹슨 적색
+     ========================================================= */
   :root {
-    --bg-abyss: #07080a;
-    --bg-dark: #0c0e12;
-    --bg-panel: rgba(16, 19, 25, 0.88);
-    --bg-card: rgba(24, 29, 37, 0.92);
-    --bg-paper: #191715;
-    --accent-blood: #9b1c1c;
-    --accent-crimson: #dc2626;
-    --accent-teal: #2dd4bf;
-    --accent-teal-dim: #115e59;
-    --accent-gold: #c8a265;
-    --accent-parchment: #e5dcc5;
-    --text-main: #e6e2d8;
-    --text-muted: #8b949e;
-    --border-dim: rgba(200, 162, 101, 0.18);
-    --border-strong: rgba(200, 162, 101, 0.45);
-    --font-serif: 'Noto Serif KR', Georgia, serif;
-    --font-sans: 'Noto Sans KR', -apple-system, sans-serif;
-    --font-mono: 'JetBrains Mono', monospace;
+    --reservoir: #060908;      /* 바탕: 먹빛에 가까운 녹흑색 */
+    --reservoir-2: #0a0f0d;
+    --silt: #0f1714;
+    --bone: #cec7b5;           /* 본문 */
+    --bone-dim: #9d978a;
+    --murk: #646f6a;           /* 보조 글자 */
+    --waterline: #6c9287;      /* 옥빛 안개, 진행·협력 */
+    --waterline-hi: #98b9ae;
+    --rust: #a8231a;           /* 등불·핏빛 */
+    --rust-hi: #dc3b2b;
+    --rust-soft: #e4897b;
+    --mud: #8a7c5e;            /* 단서·기록 */
+    --pc1: #8eaab6;
+    --pc2: #c99aa0;
+
+    --line: rgba(152, 185, 174, 0.09);
+    --line-2: rgba(152, 185, 174, 0.17);
+    --line-3: rgba(152, 185, 174, 0.30);
+
+    /* 기존 스크립트의 인라인 스타일이 참조하는 이름 (새 팔레트로 연결) */
+    --accent-gold: var(--mud);
+    --accent-teal: var(--waterline-hi);
+    --accent-parchment: var(--bone);
+    --accent-crimson: var(--rust-hi);
+    --accent-blood: var(--rust);
+    --text-main: var(--bone);
+    --text-muted: var(--murk);
+    --border-dim: var(--line-2);
+    --border-strong: var(--line-3);
+
+    --font-serif: 'Noto Serif KR', 'Nanum Myeongjo', serif;
+    --font-sans: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    --header-h: 64px;
+    --tabbar-h: 58px;
+    --app-h: 100dvh;
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-l: env(safe-area-inset-left, 0px);
+    --safe-r: env(safe-area-inset-right, 0px);
+    --radius: 6px;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; background: var(--reservoir); }
 
   body {
-    background-color: var(--bg-abyss);
-    background-image:
-      radial-gradient(ellipse at 50% 0%, rgba(155, 28, 28, 0.16) 0%, transparent 65%),
-      radial-gradient(circle at 15% 85%, rgba(17, 94, 89, 0.12) 0%, transparent 50%),
-      linear-gradient(180deg, #07080a 0%, #0d1015 100%);
-    color: var(--text-main);
+    background:
+      radial-gradient(120% 60% at 50% 110%, rgba(48, 80, 70, 0.14) 0%, transparent 60%),
+      linear-gradient(180deg, #030504 0%, var(--reservoir) 45%, #070d0b 100%);
+    background-attachment: fixed;
+    color: var(--bone);
     font-family: var(--font-sans);
+    font-size: 15px;
     line-height: 1.65;
+    min-height: 100dvh;
     overflow-x: hidden;
-    min-height: 100vh;
-    position: relative;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 9998;
-    box-shadow: inset 0 0 130px rgba(0, 0, 0, 0.92);
-  }
-  body::after {
-    content: "";
-    position: fixed;
-    inset: -50%;
-    width: 200%;
-    height: 200%;
-    pointer-events: none;
-    z-index: 9997;
-    opacity: 0.035;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-  }
+  button, input, select { font: inherit; color: inherit; }
+  button { -webkit-appearance: none; appearance: none; }
+  :focus-visible { outline: 2px solid var(--waterline-hi); outline-offset: 2px; }
+  ::selection { background: rgba(108, 146, 135, 0.35); }
 
-  body.urgent-mode::before {
-    animation: heartbeatVignette 1.3s infinite ease-in-out;
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(152, 185, 174, 0.16); border-radius: 3px; }
+
+  /* ---------- 분위기 레이어: 안개 / 빗줄기 / 입자 / 비네트 ---------- */
+  .atmo { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .atmo .fog {
+    position: absolute; width: 140vmax; height: 70vmax; border-radius: 50%;
+    filter: blur(60px); opacity: 0.5;
   }
+  .atmo .fog.f1 { left: -40vmax; bottom: -30vmax; background: radial-gradient(closest-side, rgba(60, 96, 86, 0.16), transparent); animation: drift1 38s ease-in-out infinite alternate; }
+  .atmo .fog.f2 { right: -50vmax; top: -35vmax; background: radial-gradient(closest-side, rgba(170, 30, 20, 0.14), transparent); animation: drift2 46s ease-in-out infinite alternate; }
+  @keyframes drift1 { to { transform: translate(18vmax, -6vmax); } }
+  @keyframes drift2 { to { transform: translate(-16vmax, 8vmax); } }
+  .atmo .rain {
+    position: absolute; inset: -20% -20%;
+    background-image: repeating-linear-gradient(104deg, transparent 0 22px, rgba(200, 225, 220, 0.035) 22px 23px, transparent 23px 61px);
+    background-size: 100% 240px;
+    animation: rainfall 0.9s linear infinite;
+    opacity: 0.55;
+  }
+  @keyframes rainfall { to { background-position: -66px 240px; } }
+  .atmo .grain {
+    position: absolute; inset: 0; opacity: 0.05; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .atmo .vignette { position: absolute; inset: 0; box-shadow: inset 0 0 160px rgba(0, 0, 0, 0.92); }
+  body.urgent-mode .atmo .vignette { animation: heartbeatVignette 1.3s infinite ease-in-out; }
+  body.urgent-mode .atmo .rain { animation-duration: 0.45s; opacity: 0.8; }
   @keyframes heartbeatVignette {
-    0%, 100% { box-shadow: inset 0 0 110px rgba(155, 28, 28, 0.45); }
-    20% { box-shadow: inset 0 0 170px rgba(220, 38, 38, 0.85); }
-    40% { box-shadow: inset 0 0 120px rgba(155, 28, 28, 0.5); }
-    60% { box-shadow: inset 0 0 185px rgba(220, 38, 38, 0.9); }
+    0%, 100% { box-shadow: inset 0 0 110px rgba(120, 30, 24, 0.45); }
+    20% { box-shadow: inset 0 0 170px rgba(168, 35, 26, 0.8); }
+    40% { box-shadow: inset 0 0 120px rgba(120, 30, 24, 0.5); }
+    60% { box-shadow: inset 0 0 190px rgba(168, 35, 26, 0.85); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .atmo .fog, .atmo .rain, .hero-title::after, body.urgent-mode .atmo .vignette { animation: none !important; }
+    .screen { animation: none !important; }
   }
 
-  ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background: #090b0e; }
-  ::-webkit-scrollbar-thumb { background: #2d333b; border-radius: 3px; }
-  ::-webkit-scrollbar-thumb:hover { background: var(--accent-gold); }
+  /* ---------- 상단 바 ---------- */
+  header.topbar {
+    position: sticky; top: 0; z-index: 50;
+    padding: calc(10px + var(--safe-t)) calc(20px + var(--safe-r)) 10px calc(20px + var(--safe-l));
+    background: linear-gradient(180deg, rgba(3, 5, 4, 0.96), rgba(5, 8, 7, 0.86));
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .brand h1 {
+    font-family: var(--font-serif); font-weight: 900; font-size: 1.12rem;
+    letter-spacing: 0.32em; color: var(--bone); white-space: nowrap;
+  }
+  .brand .sub { font-family: var(--font-serif); font-size: 0.8rem; color: var(--murk); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  header {
-    background: linear-gradient(180deg, rgba(7, 8, 10, 0.96) 0%, rgba(14, 17, 23, 0.9) 100%);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--border-dim);
-    padding: 12px 26px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+  .topbar-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .icon-btn {
+    min-width: 40px; height: 40px; padding: 0 12px;
+    background: transparent; border: 1px solid var(--line-2); border-radius: 20px;
+    color: var(--bone-dim); font-size: 0.82rem; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: border-color 0.2s, color 0.2s;
   }
-  .brand-title {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-  }
-  .brand-title h1 {
-    font-family: var(--font-serif);
-    font-size: 1.32rem;
-    font-weight: 900;
-    letter-spacing: 4px;
-    color: var(--accent-parchment);
-    text-shadow: 0 0 18px rgba(220, 38, 38, 0.45);
-  }
-  .brand-title .sub {
-    font-family: var(--font-serif);
-    font-size: 0.85rem;
-    color: var(--accent-crimson);
-    letter-spacing: 1px;
-  }
-  .archive-stamp-mini {
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    color: var(--accent-crimson);
-    border: 1px solid rgba(220, 38, 38, 0.5);
-    padding: 1px 6px;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    transform: rotate(-2deg);
-  }
+  .icon-btn:hover { border-color: var(--line-3); color: var(--bone); }
+  .icon-btn[aria-expanded="true"] { border-color: var(--waterline); color: var(--waterline-hi); }
+  .bgm-btn.off { color: var(--murk); }
 
-  .status-bar { display: flex; gap: 8px; align-items: center; font-size: 0.82rem; flex-wrap: wrap; }
+  .hud-strip {
+    display: flex; gap: 6px; margin-top: 8px;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .hud-strip::-webkit-scrollbar { display: none; }
   .hud-badge {
-    background: rgba(20, 24, 32, 0.85);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    padding: 4px 11px;
-    border-radius: 3px;
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    letter-spacing: 0.5px;
-    color: var(--text-main);
+    flex-shrink: 0;
+    padding: 4px 10px; border-radius: 14px;
+    border: 1px solid var(--line-2);
+    font-size: 0.76rem; color: var(--bone-dim); white-space: nowrap;
+    background: rgba(9, 15, 13, 0.6);
   }
-  .hud-badge.room { border-color: var(--border-strong); color: var(--accent-gold); font-weight: 700; }
-  .hud-badge.act { border-color: rgba(45, 212, 191, 0.35); color: var(--accent-teal); }
-  .hud-badge.ap { border-color: rgba(229, 220, 197, 0.3); color: var(--accent-parchment); }
+  .hud-badge.act { color: var(--waterline-hi); border-color: rgba(108, 146, 135, 0.35); }
   .hud-badge.danger {
-    border-color: rgba(220, 38, 38, 0.55);
-    background: rgba(155, 28, 28, 0.2);
-    color: #fca5a5;
+    --p: 0;
+    color: var(--rust-soft); border-color: rgba(168, 35, 26, 0.45);
+    background: linear-gradient(90deg, rgba(168, 35, 26, 0.32) calc(var(--p) * 1%), rgba(9, 15, 13, 0.6) calc(var(--p) * 1%));
   }
 
-  .bgm-control {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: rgba(10, 12, 16, 0.9);
-    border: 1px solid var(--border-dim);
-    padding: 4px 10px;
-    border-radius: 3px;
-  }
-  .bgm-btn {
-    background: transparent;
-    border: none;
-    color: var(--accent-gold);
-    cursor: pointer;
-    font-family: var(--font-mono);
-    font-size: 0.76rem;
-    font-weight: 700;
-  }
-  .bgm-volume {
-    width: 55px;
-    accent-color: var(--accent-crimson);
-    cursor: pointer;
-  }
-
-  .screen {
+  .menu-panel {
     display: none;
-    max-width: 1440px;
-    margin: 0 auto;
-    padding: 24px 20px;
-    animation: fadeInScene 0.5s ease-out;
+    position: absolute; right: calc(14px + var(--safe-r)); top: calc(100% + 6px);
+    width: min(300px, calc(100vw - 28px));
+    background: rgba(9, 14, 12, 0.97);
+    border: 1px solid var(--line-2); border-radius: 10px;
+    padding: 14px; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+  }
+  .menu-panel.open { display: block; }
+  .menu-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 0.85rem; color: var(--bone-dim); }
+  .menu-row:last-child { border-bottom: 0; }
+  .menu-row .val { font-family: var(--font-mono); font-size: 0.8rem; color: var(--bone); letter-spacing: 0.08em; }
+  .menu-panel .hud-badge { background: transparent; border: 0; padding: 0; font-family: var(--font-mono); font-size: 0.8rem; color: var(--bone); }
+  .bgm-volume { width: 120px; accent-color: var(--waterline); }
+  #bgmTrackLabel { font-size: 0.76rem; color: var(--murk); }
+
+  /* ---------- 화면 공통 ---------- */
+  main { position: relative; z-index: 1; }
+  #sceneCanvas {
+    display: none; position: absolute; left: 0; top: 0; width: 100%; z-index: 0; pointer-events: none;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%);
+  }
+  body:has(#connectScreen.active) #sceneCanvas { display: block; }
+  .hero-synopsis, .hero-subtitle, .hero-kicker { text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9); }
+  .screen {
+    position: relative; z-index: 1;
+    display: none;
+    max-width: 1320px; margin: 0 auto;
+    padding: 28px calc(24px + var(--safe-r)) calc(56px + var(--safe-b)) calc(24px + var(--safe-l));
+    animation: fadeInScene 0.6s ease-out;
   }
   .screen.active { display: block; }
-  @keyframes fadeInScene {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
+  @keyframes fadeInScene { from { opacity: 0; } to { opacity: 1; } }
 
   .dossier-panel {
-    background: var(--bg-panel);
-    backdrop-filter: blur(12px);
-    border: 1px solid var(--border-dim);
-    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-    padding: 24px;
-    border-radius: 4px;
-    margin-bottom: 22px;
-    position: relative;
+    background: rgba(9, 15, 13, 0.62);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 22px;
+    margin-bottom: 18px;
   }
-  .dossier-panel::before {
-    content: "";
-    position: absolute;
-    top: 0; left: 0; right: 0; height: 2px;
-    background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
-    opacity: 0.45;
-  }
+  .panel-heading { font-family: var(--font-serif); font-weight: 700; font-size: 1.05rem; color: var(--bone); margin-bottom: 6px; }
+  .panel-note { font-size: 0.86rem; color: var(--murk); margin-bottom: 18px; line-height: 1.7; }
 
   .red-stamp {
     display: inline-block;
-    border: 2px solid rgba(220, 38, 38, 0.75);
-    color: rgba(220, 38, 38, 0.88);
-    font-family: var(--font-serif);
-    font-weight: 900;
-    font-size: 0.78rem;
-    padding: 2px 10px;
-    letter-spacing: 2px;
-    transform: rotate(-3deg);
-    box-shadow: inset 0 0 8px rgba(220, 38, 38, 0.25);
+    border: 1px solid rgba(168, 35, 26, 0.55);
+    color: var(--rust-soft);
+    font-family: var(--font-serif); font-size: 0.76rem;
+    padding: 3px 10px; border-radius: 2px;
     user-select: none;
   }
 
-  .hero-banner {
-    text-align: center;
-    padding: 36px 20px 28px;
-    border-bottom: 1px solid var(--border-dim);
-    margin-bottom: 24px;
-    position: relative;
-  }
-  .hero-kicker {
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    color: var(--accent-gold);
-    letter-spacing: 3px;
-    margin-bottom: 10px;
-    display: block;
-  }
+  /* ---------- 시작 화면: 수몰선 타이틀 ---------- */
+  .hero { text-align: center; padding: 9vh 8px 6vh; }
+  .hero-kicker { display: block; font-family: var(--font-serif); font-size: 0.86rem; color: var(--murk); letter-spacing: 0.4em; margin-bottom: 18px; }
+  .title-wrap { position: relative; display: inline-block; padding: 0 0.2em; }
   .hero-title {
-    font-family: var(--font-serif);
-    font-size: 2.5rem;
-    font-weight: 900;
-    color: var(--accent-parchment);
-    letter-spacing: 8px;
-    text-shadow: 0 4px 24px rgba(220, 38, 38, 0.5);
-    margin-bottom: 6px;
+    position: relative;
+    font-family: var(--font-serif); font-weight: 900;
+    font-size: clamp(3rem, 15vw, 6.4rem); line-height: 1.05;
+    letter-spacing: 0.22em; margin-right: -0.22em;
+    color: var(--bone);
   }
-  .hero-subtitle {
-    font-family: var(--font-serif);
-    font-size: 1.05rem;
-    color: #fca5a5;
-    letter-spacing: 3px;
-    margin-bottom: 18px;
+  /* 글자 아래쪽 절반을 물에 잠기게 하는 수면 */
+  .hero-title::after {
+    content: ""; position: absolute; left: -0.3em; right: -0.1em; top: 57%; bottom: -0.2em;
+    background: linear-gradient(180deg, rgba(30, 50, 44, 0.28) 0%, rgba(4, 7, 6, 0.6) 90%);
+    -webkit-backdrop-filter: blur(2.2px) saturate(0.4); backdrop-filter: blur(2.2px) saturate(0.4);
+    border-top: 1px solid rgba(152, 185, 174, 0.35);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+    animation: tide 6s ease-in-out infinite alternate;
   }
+  @keyframes tide { from { transform: translateY(-2px); } to { transform: translateY(4px); } }
+  .waterline-label {
+    position: absolute; right: -1.2em; top: 57%; transform: translate(100%, -50%);
+    font-family: var(--font-serif); font-size: 0.72rem; color: var(--waterline); white-space: nowrap;
+  }
+  .hero-subtitle { font-family: var(--font-serif); font-size: 1rem; color: var(--rust-soft); letter-spacing: 0.3em; margin: 26px 0 26px; }
   .hero-synopsis {
-    max-width: 680px;
-    margin: 0 auto;
-    font-family: var(--font-serif);
-    font-size: 0.94rem;
-    color: #cbd5e1;
-    line-height: 1.85;
+    max-width: 34em; margin: 0 auto;
+    font-family: var(--font-serif); font-size: 0.95rem; line-height: 2.05; color: var(--bone-dim);
+    word-break: keep-all;
   }
+  .hero-synopsis p + p { margin-top: 0.9em; }
+  .hero .red-stamp { margin-top: 28px; }
 
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
-  @media (max-width: 980px) {
-    .grid-2, .game-layout { grid-template-columns: 1fr !important; height: auto !important; }
-    .hero-title { font-size: 1.8rem; letter-spacing: 4px; }
-  }
+  .entry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 880px; margin: 0 auto; }
+  .entry-card { margin-bottom: 0; display: flex; flex-direction: column; }
+  .entry-card .btn-primary { margin-top: auto; }
+  .entry-card .role-tag { font-size: 0.78rem; margin-bottom: 8px; }
+  .role-tag.pc1 { color: var(--pc1); }
+  .role-tag.pc2 { color: var(--pc2); }
 
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+
+  /* ---------- 폼 ---------- */
   .form-group { margin-bottom: 14px; }
-  .form-group label {
-    display: block;
-    font-family: var(--font-serif);
-    font-size: 0.84rem;
-    color: var(--accent-gold);
-    margin-bottom: 5px;
-    letter-spacing: 0.5px;
-  }
+  .form-group label { display: block; font-size: 0.8rem; color: var(--murk); margin-bottom: 6px; }
   .form-group input, .form-group select {
-    width: 100%;
-    padding: 10px 14px;
-    background: rgba(8, 10, 14, 0.85);
-    border: 1px solid rgba(200, 162, 101, 0.25);
-    color: var(--accent-parchment);
-    border-radius: 3px;
-    font-family: var(--font-sans);
-    font-size: 0.92rem;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%; min-height: 46px; padding: 11px 14px;
+    background: rgba(3, 6, 5, 0.7);
+    border: 1px solid var(--line-2); border-radius: var(--radius);
+    color: var(--bone); font-size: 16px;
+    transition: border-color 0.2s;
   }
-  .form-group input:focus, .form-group select:focus {
-    outline: none;
-    border-color: var(--accent-gold);
-    box-shadow: 0 0 12px rgba(200, 162, 101, 0.18);
-  }
+  .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--waterline); }
+  .code-input { font-family: var(--font-mono) !important; text-transform: uppercase; letter-spacing: 0.4em; text-align: center; font-size: 1.15rem !important; }
 
   .stat-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 8px 4px;
-    border-bottom: 1px dashed rgba(200, 162, 101, 0.18);
-    font-family: var(--font-serif);
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 2px; border-bottom: 1px solid var(--line);
     font-size: 0.92rem;
   }
-  .stat-controls { display: flex; align-items: center; gap: 6px; }
+  .stat-row .stat-key { font-family: var(--font-mono); font-size: 0.72rem; color: var(--murk); margin-left: 4px; }
+  .stat-controls { display: flex; align-items: center; gap: 4px; }
   .stat-controls button {
-    width: 28px; height: 28px;
-    background: rgba(24, 29, 37, 0.95);
-    border: 1px solid var(--border-dim);
-    color: var(--accent-parchment);
-    cursor: pointer;
-    border-radius: 3px;
-    font-family: var(--font-mono);
-    transition: 0.15s;
+    width: 40px; height: 40px;
+    background: transparent; border: 1px solid var(--line-2); border-radius: 50%;
+    color: var(--bone); cursor: pointer; font-size: 1.05rem;
+    transition: border-color 0.15s, color 0.15s;
   }
-  .stat-controls button:hover { border-color: var(--accent-gold); color: var(--accent-gold); }
-  .stat-controls span {
-    display: inline-block; width: 28px; text-align: center;
-    font-family: var(--font-mono); font-weight: 700; color: var(--accent-gold);
-  }
+  .stat-controls button:hover { border-color: var(--waterline); color: var(--waterline-hi); }
+  .stat-controls span { display: inline-block; width: 32px; text-align: center; font-family: var(--font-mono); font-weight: 700; color: var(--bone); }
+  .points-line { font-size: 0.86rem; color: var(--waterline-hi); margin: 14px 0 6px; }
 
+  /* ---------- 버튼 ---------- */
   .btn-primary {
-    background: linear-gradient(180deg, #8b1818 0%, #5e0f0f 100%);
-    color: #f8fafc;
-    border: 1px solid rgba(248, 113, 113, 0.45);
-    padding: 12px 24px;
-    font-family: var(--font-serif);
-    font-size: 0.96rem;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-    border-radius: 3px;
-    cursor: pointer;
-    box-shadow: 0 4px 16px rgba(155, 28, 28, 0.4);
-    transition: all 0.2s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 48px; padding: 12px 22px;
+    background: #7e1911; color: #f1e4d8;
+    border: 1px solid #b0281c; border-radius: var(--radius);
+    box-shadow: 0 0 22px rgba(220, 59, 43, 0.14);
+    font-family: var(--font-serif); font-size: 0.95rem; font-weight: 700; letter-spacing: 0.04em;
+    cursor: pointer; text-align: center; word-break: keep-all;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
   }
-  .btn-primary:hover:not(:disabled) {
-    background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
-    box-shadow: 0 6px 22px rgba(220, 38, 38, 0.65);
-    transform: translateY(-1px);
-  }
-  .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; box-shadow: none; }
+  .btn-primary:hover:not(:disabled) { background: #9a2015; box-shadow: 0 0 28px rgba(220, 59, 43, 0.28); }
+  .btn-primary:disabled { opacity: 0.3; cursor: not-allowed; box-shadow: none; }
 
   .btn-secondary {
-    background: rgba(24, 29, 37, 0.9);
-    color: var(--accent-parchment);
-    border: 1px solid var(--border-dim);
-    padding: 8px 15px;
-    font-family: var(--font-serif);
-    font-size: 0.86rem;
-    border-radius: 3px;
-    cursor: pointer;
-    transition: all 0.2s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 44px; padding: 10px 16px;
+    background: transparent; color: var(--bone);
+    border: 1px solid var(--line-3); border-radius: var(--radius);
+    font-size: 0.88rem; cursor: pointer; word-break: keep-all;
+    transition: border-color 0.2s, background 0.2s;
   }
-  .btn-secondary:hover:not(:disabled) {
-    border-color: var(--accent-gold);
-    background: rgba(36, 42, 53, 0.95);
-    color: #fff;
-  }
+  .btn-secondary:hover:not(:disabled) { border-color: var(--waterline); background: rgba(108, 146, 135, 0.08); }
   .btn-secondary:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-secondary.small { min-height: 34px; padding: 6px 12px; font-size: 0.8rem; }
+  .btn-secondary.accent { border-color: rgba(140, 127, 98, 0.6); color: #cfc19f; }
+  .btn-block { width: 100%; }
 
   .btn-ready-active {
-    background: linear-gradient(180deg, #115e59 0%, #0f3f3c 100%) !important;
-    border-color: var(--accent-teal) !important;
-    color: #ccfbf1 !important;
-    box-shadow: 0 0 16px rgba(45, 212, 191, 0.35) !important;
+    background: rgba(108, 146, 135, 0.14) !important;
+    border-color: var(--waterline) !important;
+    color: var(--waterline-hi) !important;
   }
 
-  /* 합의 전환 컨트롤 박스 */
-  .consensus-wrap {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 6px;
-  }
-  .consensus-wrap.left-align {
-    align-items: flex-start;
-  }
-  .consensus-status-note {
-    font-family: var(--font-serif);
-    font-size: 0.82rem;
-    color: var(--accent-teal);
-    line-height: 1.5;
-  }
-  .consensus-status-note.waiting {
-    color: var(--accent-gold);
-  }
+  .consensus-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .consensus-wrap.left-align { align-items: flex-start; }
+  .consensus-status-note { font-size: 0.82rem; color: var(--waterline-hi); line-height: 1.55; }
+  .consensus-status-note:empty { display: none; }
+  .consensus-status-note.waiting { color: #cfc19f; }
 
-  /* ================= 메인 게임 2단 레이아웃 ================= */
+  /* ---------- 대기실 ---------- */
+  .lobby-code-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+  .lobby-code-label { font-size: 0.8rem; color: var(--murk); }
+  #lobbyRoomCodeText { font-family: var(--font-mono); font-size: 2rem; letter-spacing: 0.35em; color: var(--bone); font-weight: 700; line-height: 1.3; }
+  .code-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  #connectionStatusText { font-size: 0.86rem; color: var(--waterline-hi); }
+  .partner-name { font-family: var(--font-serif); font-size: 1.15rem; font-weight: 700; color: var(--bone); margin-bottom: 4px; }
+  .partner-state { font-family: var(--font-sans); font-size: 0.78rem; margin-left: 6px; font-weight: 400; }
+  .partner-state.ready { color: var(--waterline-hi); }
+  .partner-state.writing { color: #cfc19f; }
+  .partner-desc { color: var(--bone-dim); margin-bottom: 14px; font-size: 0.9rem; }
+  .partner-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .partner-stats div { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 4px; text-align: center; font-size: 0.74rem; color: var(--murk); }
+  .partner-stats b { display: block; font-family: var(--font-mono); font-size: 1.05rem; color: var(--bone); }
+  #hostStartArea { text-align: center; margin-top: 6px; }
+
+  /* ---------- 게임 화면 ---------- */
   .game-layout {
-    display: grid;
-    grid-template-columns: 1.44fr 1fr;
-    gap: 20px;
-    height: calc(100vh - 102px);
-    min-height: 690px;
+    display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px;
+    height: calc(var(--app-h) - var(--header-h) - 48px);
+    min-height: 560px;
   }
   .left-panel, .right-panel {
-    background: var(--bg-panel);
-    backdrop-filter: blur(12px);
-    border: 1px solid var(--border-dim);
-    border-radius: 4px;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.7);
+    background: rgba(7, 12, 10, 0.72);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    display: flex; flex-direction: column; overflow: hidden; min-height: 0;
+    position: relative;
   }
+  .scene-head {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+    padding: 14px 20px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  #stageBannerTitle { font-family: var(--font-serif); font-weight: 700; font-size: 0.98rem; color: var(--bone); }
+  #stageBannerTitle.urgent { color: var(--rust-hi); }
+  #stageBannerSub { font-size: 0.74rem; color: var(--murk); white-space: nowrap; }
+  .panel-content { padding: 20px; overflow-y: auto; flex: 1; min-height: 0; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 
-  .tab-nav {
-    display: flex;
-    background: #090b0f;
-    border-bottom: 1px solid var(--border-dim);
-  }
-  .panel-content { padding: 20px; overflow-y: auto; flex: 1; }
-
-  /* 프롤로그 시네마틱 카드 */
-  .prologue-card {
-    background: linear-gradient(180deg, rgba(22, 18, 17, 0.96), rgba(12, 14, 18, 0.98));
-    border: 1px solid var(--border-strong);
-    padding: 26px 28px;
-    border-radius: 4px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
-  }
-  .prologue-step-tag {
-    font-family: var(--font-mono);
-    font-size: 0.76rem;
-    color: var(--accent-gold);
-    letter-spacing: 2px;
-    margin-bottom: 10px;
-    display: block;
-  }
-  .prologue-title {
-    font-family: var(--font-serif);
-    font-size: 1.25rem;
-    font-weight: 900;
-    color: var(--accent-parchment);
-    margin-bottom: 16px;
-    border-bottom: 1px solid rgba(200, 162, 101, 0.2);
-    padding-bottom: 10px;
-  }
-  .prologue-text {
-    font-family: var(--font-serif);
-    font-size: 0.96rem;
-    line-height: 1.95;
-    color: #e2ddd0;
-    margin-bottom: 22px;
-    white-space: pre-line;
-  }
+  /* 서막 */
+  .prologue-card { max-width: 40em; }
+  .prologue-step-tag { display: block; font-size: 0.8rem; color: var(--waterline); margin-bottom: 10px; }
+  .prologue-title { font-family: var(--font-serif); font-size: 1.32rem; font-weight: 900; line-height: 1.5; color: var(--bone); margin-bottom: 18px; word-break: keep-all; }
+  .prologue-text { font-family: var(--font-serif); font-size: 1rem; line-height: 2; color: var(--bone-dim); margin-bottom: 20px; white-space: pre-line; word-break: keep-all; }
   .prologue-quote {
-    background: rgba(7, 9, 12, 0.85);
-    border-left: 3px solid var(--accent-crimson);
-    padding: 12px 16px;
-    margin-bottom: 20px;
-    font-family: var(--font-serif);
-    font-size: 0.92rem;
-    color: #fca5a5;
-    line-height: 1.8;
+    font-family: var(--font-serif); font-size: 0.96rem; line-height: 1.95; color: var(--rust-soft);
+    padding: 4px 0 4px 18px; margin: 0 0 22px;
+    border-left: 2px solid var(--rust);
+    word-break: keep-all;
   }
 
   .loc-desc {
-    background: linear-gradient(90deg, rgba(25, 23, 21, 0.95), rgba(16, 19, 25, 0.8));
-    padding: 14px 16px;
-    border-radius: 3px;
-    border-left: 3px solid var(--accent-gold);
-    margin-bottom: 16px;
-    font-family: var(--font-serif);
-    font-size: 0.9rem;
-    color: var(--accent-parchment);
-    line-height: 1.75;
+    font-family: var(--font-serif); font-size: 0.95rem; line-height: 1.95; color: var(--bone-dim);
+    padding: 2px 0 2px 16px; margin-bottom: 18px;
+    border-left: 2px solid var(--waterline);
+    word-break: keep-all;
   }
+  .loc-desc.rust { border-left-color: var(--rust); }
+
+  .route-box { padding: 0 0 14px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+  .route-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+  .route-kicker { font-size: 0.76rem; color: var(--murk); }
+  #currentSharedLocTitle { font-family: var(--font-serif); font-size: 1.22rem; font-weight: 700; color: var(--bone); line-height: 1.45; word-break: keep-all; }
+  .quota { text-align: right; font-size: 0.78rem; line-height: 1.6; }
+  #myLocQuotaBadge { color: var(--waterline-hi); }
+  #partnerLocQuotaBadge { color: var(--murk); }
+  #visitedHistoryLine { margin-top: 8px; font-size: 0.78rem; color: var(--murk); }
 
   .spot-card {
-    background: var(--bg-card);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    padding: 15px 16px;
-    border-radius: 4px;
-    margin-bottom: 12px;
-    transition: border-color 0.2s, transform 0.2s;
-    position: relative;
+    border: 1px solid var(--line-2); border-radius: var(--radius);
+    padding: 15px 16px; margin-bottom: 10px;
+    background: rgba(3, 6, 5, 0.4);
+    transition: border-color 0.2s;
   }
-  .spot-card:hover { border-color: var(--border-strong); }
-  .spot-card.done {
-    opacity: 0.72;
-    border-color: rgba(45, 212, 191, 0.25);
-    background: rgba(16, 22, 26, 0.8);
-  }
-  .spot-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; }
-  .spot-title { font-family: var(--font-serif); font-weight: 700; color: #f8fafc; font-size: 0.96rem; }
-  .spot-stat {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    padding: 3px 8px;
-    background: rgba(8, 10, 14, 0.85);
-    border: 1px solid var(--border-dim);
-    border-radius: 3px;
-    color: var(--accent-gold);
-    white-space: nowrap;
-  }
+  .spot-card:hover { border-color: var(--line-3); }
+  .spot-card.done { opacity: 0.6; border-style: dashed; }
+  .spot-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+  .spot-title { font-family: var(--font-serif); font-weight: 700; color: var(--bone); font-size: 0.97rem; line-height: 1.55; word-break: keep-all; }
+  .spot-done-tag { display: block; font-family: var(--font-sans); font-weight: 400; font-size: 0.76rem; color: var(--waterline-hi); margin-top: 2px; }
+  .spot-stat { font-size: 0.74rem; padding: 2px 8px; border: 1px solid var(--line-2); border-radius: 10px; color: var(--murk); white-space: nowrap; flex-shrink: 0; }
+  .spot-card .btn-secondary { width: 100%; justify-content: flex-start; text-align: left; }
 
   .night-interlude-box {
-    background: linear-gradient(135deg, rgba(35, 16, 20, 0.92), rgba(16, 19, 26, 0.95));
-    border: 1px solid var(--accent-gold);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7);
-    padding: 20px;
-    border-radius: 4px;
-    margin-bottom: 18px;
+    border: 1px solid rgba(168, 35, 26, 0.4); border-radius: var(--radius);
+    background: linear-gradient(180deg, rgba(60, 18, 15, 0.35), rgba(3, 6, 5, 0.3));
+    padding: 20px; margin-bottom: 18px;
   }
-  .night-interlude-box h4 {
-    font-family: var(--font-serif);
-    font-size: 1.05rem;
-    color: var(--accent-gold);
-    margin-bottom: 8px;
-  }
+  .night-interlude-box h4 { font-family: var(--font-serif); font-size: 1.05rem; color: var(--rust-soft); margin-bottom: 10px; line-height: 1.5; word-break: keep-all; }
+  .night-interlude-box p { font-family: var(--font-serif); font-size: 0.93rem; line-height: 1.95; color: var(--bone-dim); margin-bottom: 16px; word-break: keep-all; }
+  .night-interlude-box strong { color: var(--rust-soft); font-weight: 700; }
 
-  .npc-card {
-    background: linear-gradient(180deg, rgba(22, 26, 34, 0.95), rgba(14, 17, 22, 0.98));
-    border: 1px solid rgba(200, 162, 101, 0.24);
-    padding: 16px;
-    border-radius: 4px;
-    margin-bottom: 16px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  .move-box {
+    margin-top: 18px; padding: 16px;
+    border: 1px dashed var(--line-3); border-radius: var(--radius);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
   }
-  .npc-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-bottom: 10px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    padding-bottom: 6px;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .npc-name {
-    font-family: var(--font-serif);
-    font-weight: 900;
-    font-size: 1.05rem;
-    color: var(--accent-gold);
-    letter-spacing: 1px;
-  }
-  .npc-role { font-size: 0.78rem; color: var(--text-muted); }
+  .move-box.danger { border: 1px solid rgba(168, 35, 26, 0.5); background: rgba(60, 18, 15, 0.25); }
+  .move-hint { font-family: var(--font-serif); font-size: 0.88rem; color: var(--bone-dim); flex: 1; min-width: 210px; word-break: keep-all; }
+  .move-box.danger .move-hint { color: var(--rust-soft); }
+
+  .stage-note { font-size: 0.85rem; color: var(--murk); margin-bottom: 14px; }
+
+  /* 탐문 */
+  .npc-card { border: 1px solid var(--line-2); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; background: rgba(3, 6, 5, 0.4); }
+  .npc-header { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
+  .npc-name { font-family: var(--font-serif); font-weight: 900; font-size: 1.06rem; color: var(--bone); }
+  .npc-role { font-size: 0.8rem; color: var(--murk); }
   .npc-vn-dialogue {
-    background: rgba(7, 9, 12, 0.88);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-left: 3px solid var(--accent-crimson);
-    padding: 12px 14px;
-    border-radius: 3px;
-    font-family: var(--font-serif);
-    font-size: 0.9rem;
-    color: var(--accent-parchment);
-    margin-bottom: 12px;
-    line-height: 1.75;
+    font-family: var(--font-serif); font-size: 0.94rem; line-height: 1.9; color: var(--bone-dim);
+    padding-left: 14px; border-left: 2px solid var(--rust); margin-bottom: 14px; word-break: keep-all;
   }
-  .npc-present-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .npc-present-row select {
-    flex: 1; min-width: 190px; padding: 8px 10px;
-    background: #090b0f;
-    border: 1px solid var(--border-dim);
-    color: var(--accent-parchment);
-    border-radius: 3px;
-    font-size: 0.84rem;
+  .npc-present-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .npc-present-row select, .chat-select {
+    flex: 1; min-width: 190px; min-height: 44px; padding: 8px 12px;
+    background: rgba(3, 6, 5, 0.7); border: 1px solid var(--line-2); border-radius: var(--radius);
+    color: var(--bone); font-size: 16px;
   }
 
-  .clue-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
-  @media (max-width: 640px) { .clue-grid { grid-template-columns: 1fr; } }
-
+  /* 단서 대조 */
+  .clue-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
   .clue-item {
-    background: #1a1816;
-    border: 1px solid rgba(200, 162, 101, 0.25);
-    padding: 12px 14px;
-    border-radius: 2px;
-    cursor: pointer;
-    position: relative;
-    box-shadow: 2px 4px 12px rgba(0, 0, 0, 0.55);
-    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    position: relative; cursor: pointer;
+    padding: 14px; border-radius: var(--radius);
+    border: 1px solid var(--line-2);
+    background: rgba(140, 127, 98, 0.06);
+    transition: border-color 0.2s, background 0.2s;
   }
-  .clue-item::before {
-    content: "●";
-    position: absolute;
-    top: 4px; right: 8px;
-    font-size: 0.7rem;
-    color: rgba(220, 38, 38, 0.65);
-  }
-  .clue-item:nth-child(odd) { transform: rotate(-0.6deg); }
-  .clue-item:nth-child(even) { transform: rotate(0.6deg); }
-  .clue-item:hover {
-    transform: rotate(0deg) translateY(-2px);
-    border-color: var(--accent-gold);
-  }
-  .clue-item.selected {
-    transform: rotate(0deg) scale(1.01);
-    border: 1px solid var(--accent-crimson);
-    background: linear-gradient(135deg, #261416, #1a1615);
-    box-shadow: 0 0 18px rgba(220, 38, 38, 0.35);
-  }
-  .clue-item strong {
-    font-family: var(--font-serif);
-    color: var(--accent-gold);
-    font-size: 0.88rem;
-    display: block;
-    margin-bottom: 4px;
-  }
-  .clue-item p { font-size: 0.81rem; color: #cbd5e1; line-height: 1.55; }
+  .clue-item:hover { border-color: var(--line-3); }
+  .clue-item.selected { border-color: var(--rust-hi); background: rgba(168, 35, 26, 0.12); box-shadow: inset 3px 0 0 var(--rust-hi); }
+  .clue-item.hidden-clue { border-style: dashed; opacity: 0.75; }
+  .clue-item strong { display: block; font-family: var(--font-serif); color: #d9cba8; font-size: 0.9rem; margin-bottom: 6px; line-height: 1.5; }
+  .clue-item p { font-size: 0.83rem; color: var(--bone-dim); line-height: 1.65; }
+  .clue-badge { display: inline-block; font-size: 0.72rem; margin-bottom: 6px; }
+  .clue-badge.shared { color: var(--waterline-hi); }
+  .clue-badge.mine { color: #cfc19f; }
+  .clue-badge.theirs { color: var(--rust-soft); }
+  .deduce-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+  #deductionFeedback { font-family: var(--font-serif); font-size: 0.88rem; color: #cfc19f; }
+  .truth-heading { font-family: var(--font-serif); font-size: 0.98rem; color: var(--waterline-hi); margin-bottom: 10px; }
+  .truth-card { border-left: 2px solid var(--waterline); padding: 6px 0 6px 14px; margin-bottom: 12px; }
+  .truth-card strong { font-family: var(--font-serif); color: var(--waterline-hi); font-size: 0.97rem; }
+  .truth-card p { font-family: var(--font-serif); font-size: 0.88rem; margin-top: 4px; color: var(--bone-dim); line-height: 1.85; }
 
-  .truth-card {
-    background: linear-gradient(90deg, rgba(17, 94, 89, 0.25), rgba(16, 22, 26, 0.9));
-    border: 1px solid rgba(45, 212, 191, 0.45);
-    border-left: 4px solid var(--accent-teal);
-    padding: 13px 15px;
-    border-radius: 3px;
-    margin-bottom: 10px;
-  }
-  .truth-card strong { font-family: var(--font-serif); color: var(--accent-teal); font-size: 0.95rem; }
-
-  .timer-box {
-    text-align: center;
-    background: radial-gradient(circle, rgba(127, 29, 29, 0.45) 0%, rgba(15, 8, 10, 0.95) 100%);
-    border: 1px solid var(--accent-crimson);
-    padding: 18px;
-    border-radius: 4px;
-    margin-bottom: 16px;
-    box-shadow: 0 0 25px rgba(220, 38, 38, 0.25);
-  }
-  .timer-digits {
-    font-family: var(--font-mono);
-    font-size: 2.8rem;
-    font-weight: 700;
-    color: #f87171;
-    text-shadow: 0 0 16px rgba(220, 38, 38, 0.8);
-    letter-spacing: 4px;
-  }
-  .wire-container { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+  /* 최종장 */
+  .timer-box { text-align: center; padding: 18px 12px; margin-bottom: 16px; border-top: 1px solid rgba(168, 35, 26, 0.5); border-bottom: 1px solid rgba(168, 35, 26, 0.5); }
+  .timer-label { font-family: var(--font-serif); font-size: 0.86rem; color: var(--rust-soft); }
+  .timer-digits { font-family: var(--font-mono); font-size: clamp(2.6rem, 13vw, 3.6rem); font-weight: 700; color: var(--rust-hi); letter-spacing: 0.08em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .timer-note { font-size: 0.78rem; color: var(--murk); }
+  .climax-title { font-family: var(--font-serif); font-size: 1rem; margin: 0 0 8px; line-height: 1.5; }
+  .climax-title.rust { color: var(--rust-hi); }
+  .climax-title.mud { color: #d9cba8; }
+  .chase-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  #chaseAttemptBadge { font-size: 0.76rem; color: var(--rust-soft); border: 1px solid rgba(168, 35, 26, 0.5); padding: 2px 9px; border-radius: 10px; }
+  .chase-text { font-family: var(--font-serif); font-size: 0.93rem; line-height: 1.9; margin-bottom: 12px; color: var(--bone-dim); word-break: keep-all; }
+  #chaseTensionScript { border-left: 2px solid var(--rust-hi); padding: 4px 0 4px 14px; margin-bottom: 14px; font-family: var(--font-serif); font-size: 0.9rem; color: var(--rust-soft); line-height: 1.85; }
+  .chase-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chase-actions .btn-secondary { flex: 1 1 220px; }
+  .hint-box { padding: 12px 14px; margin-bottom: 12px; border-left: 2px solid var(--waterline); background: rgba(108, 146, 135, 0.06); font-size: 0.9rem; line-height: 1.75; }
+  .hint-box strong { font-family: var(--font-serif); color: var(--waterline-hi); display: block; margin-bottom: 4px; }
+  .wire-container { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
   .wire-btn {
-    padding: 13px 16px;
-    border-radius: 3px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    color: #fff;
-    font-family: var(--font-mono);
-    font-size: 0.86rem;
-    font-weight: 700;
-    cursor: pointer;
-    display: flex;
-    justify-content: space-between;
-    transition: 0.15s;
+    --wire: #555;
+    min-height: 52px; padding: 12px 16px 12px 22px;
+    border-radius: var(--radius); border: 1px solid var(--line-2);
+    background: linear-gradient(90deg, var(--wire) 0 6px, rgba(3, 6, 5, 0.6) 6px);
+    color: var(--bone); font-size: 0.88rem; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left;
+    transition: border-color 0.15s;
   }
-  .wire-btn:hover:not(:disabled) { filter: brightness(1.2); transform: translateX(3px); }
+  .wire-btn:hover:not(:disabled) { border-color: var(--wire); }
+  .wire-btn .act { font-size: 0.78rem; color: var(--murk); white-space: nowrap; }
   .wire-btn.cut { opacity: 0.3; text-decoration: line-through; cursor: not-allowed; }
 
-  .chat-header {
-    padding: 12px 16px;
-    background: #090b0f;
-    border-bottom: 1px solid var(--border-dim);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-  }
-  .chat-header-title {
-    font-family: var(--font-serif);
-    font-weight: 700;
-    font-size: 0.92rem;
-    color: var(--accent-parchment);
-    letter-spacing: 1px;
-  }
+  /* ---------- 녹취록 ---------- */
+  .chat-header { padding: 14px 18px 12px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .chat-header-title { font-family: var(--font-serif); font-weight: 700; font-size: 0.98rem; color: var(--bone); }
+  .chat-header-sub { font-size: 0.74rem; color: var(--murk); }
   .chat-log {
-    flex: 1;
-    padding: 16px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 11px;
-    background-image: linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px);
-    background-size: 100% 32px;
+    flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    padding: 18px 18px 24px;
+    display: flex; flex-direction: column; gap: 14px;
   }
-  .msg {
-    padding: 10px 14px;
-    border-radius: 3px;
-    font-size: 0.9rem;
-    max-width: 92%;
-    word-break: break-word;
-    line-height: 1.7;
+  .msg { font-size: 0.92rem; max-width: 88%; word-break: break-word; line-height: 1.75; animation: msgIn 0.35s ease-out; }
+  @keyframes msgIn { from { opacity: 0; } to { opacity: 1; } }
+  .msg-sender { font-size: 0.74rem; color: var(--murk); margin-bottom: 3px; }
+  .msg.system, .msg.interrogation {
+    align-self: stretch; max-width: 100%;
+    font-family: var(--font-serif); color: var(--bone-dim); line-height: 1.95;
+    padding-left: 12px; border-left: 1px solid var(--line-3);
+    word-break: keep-all; overflow-wrap: anywhere;
   }
-  .msg.system {
-    background: rgba(25, 23, 21, 0.92);
-    border-left: 3px solid var(--accent-gold);
-    color: var(--accent-parchment);
-    font-family: var(--font-serif);
-    align-self: stretch;
-    max-width: 100%;
-  }
-  .msg.interrogation {
-    background: rgba(42, 20, 22, 0.92);
-    border-left: 3px solid var(--accent-crimson);
-    color: #fecaca;
-    font-family: var(--font-serif);
-    align-self: stretch;
-    max-width: 100%;
-  }
-  .msg.dice {
-    background: rgba(15, 19, 28, 0.95);
-    border-left: 3px solid var(--accent-teal);
-    color: #99f6e4;
-    font-family: var(--font-mono);
-    font-size: 0.82rem;
-    align-self: stretch;
-    max-width: 100%;
-  }
-  .msg.pc1 {
-    background: rgba(22, 29, 39, 0.95);
-    border: 1px solid rgba(56, 189, 248, 0.25);
-    border-left: 3px solid #38bdf8;
-    align-self: flex-start;
-  }
-  .msg.pc2 {
-    background: rgba(34, 24, 34, 0.95);
-    border: 1px solid rgba(244, 114, 182, 0.25);
-    border-right: 3px solid #f472b6;
-    align-self: flex-end;
-  }
-  .msg-sender {
-    font-family: var(--font-serif);
-    font-size: 0.76rem;
-    font-weight: 700;
-    margin-bottom: 3px;
-    color: var(--accent-gold);
-  }
+  .msg.interrogation { color: var(--rust-soft); border-left-color: var(--rust); }
+  .msg.system .msg-sender { color: var(--waterline); font-family: var(--font-sans); }
+  .msg.interrogation .msg-sender { color: var(--rust-hi); font-family: var(--font-sans); }
+  .msg.dice { align-self: stretch; max-width: 100%; font-family: var(--font-mono); font-size: 0.78rem; color: var(--waterline-hi); padding: 8px 10px; background: rgba(108, 146, 135, 0.06); border-radius: 4px; }
+  .msg.dice .msg-sender { font-family: var(--font-sans); }
+  .msg.pc1, .msg.pc2 { padding: 10px 14px; border-radius: 14px; background: rgba(13, 21, 19, 0.9); border: 1px solid var(--line-2); }
+  .msg.pc1 { align-self: flex-start; border-bottom-left-radius: 4px; }
+  .msg.pc2 { align-self: flex-end; border-bottom-right-radius: 4px; }
+  .msg.pc1 .msg-sender { color: var(--pc1); }
+  .msg.pc2 .msg-sender { color: var(--pc2); }
 
-  .chat-input-area {
-    padding: 12px;
-    background: #090b0f;
-    border-top: 1px solid var(--border-dim);
+  .jump-latest {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    bottom: 128px; z-index: 3;
+    display: none;
+    padding: 8px 14px; border-radius: 18px;
+    background: rgba(9, 14, 12, 0.96); border: 1px solid var(--line-3);
+    color: var(--bone); font-size: 0.8rem; cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   }
-  .chat-controls { display: flex; gap: 8px; }
-  .chat-controls select, .chat-controls input {
-    background: #11151c;
-    border: 1px solid var(--border-dim);
-    color: var(--accent-parchment);
-    padding: 9px 10px;
-    border-radius: 3px;
-    font-family: var(--font-sans);
-  }
-  .chat-controls input { flex: 1; }
-  .chat-controls input:focus { outline: none; border-color: var(--accent-gold); }
+  .jump-latest.show { display: block; }
 
-  .ending-container { max-width: 840px; margin: 16px auto; text-align: center; }
-  .ending-title-main {
-    font-family: var(--font-serif);
-    font-size: 2.1rem;
-    font-weight: 900;
-    color: var(--accent-parchment);
-    letter-spacing: 4px;
-    text-shadow: 0 0 24px rgba(220, 38, 38, 0.65);
-    margin-bottom: 6px;
+  .chat-input-area { padding: 10px 12px calc(10px); border-top: 1px solid var(--line); background: rgba(4, 7, 6, 0.6); }
+  #quickShareBar { margin-bottom: 8px; align-items: center; gap: 6px; flex-wrap: wrap; }
+  #quickShareBar .lbl { font-size: 0.76rem; color: #cfc19f; }
+  .chat-controls { display: flex; gap: 6px; align-items: stretch; }
+  .mode-toggle { display: flex; border: 1px solid var(--line-2); border-radius: 22px; overflow: hidden; flex-shrink: 0; }
+  .mode-toggle button { border: 0; background: transparent; color: var(--murk); padding: 0 12px; font-size: 0.8rem; cursor: pointer; min-height: 44px; }
+  .mode-toggle button.on { background: rgba(108, 146, 135, 0.16); color: var(--waterline-hi); }
+  .chat-controls input {
+    flex: 1; min-width: 0; min-height: 44px; padding: 10px 16px;
+    background: rgba(3, 6, 5, 0.8); border: 1px solid var(--line-2); border-radius: 22px;
+    color: var(--bone); font-size: 16px;
   }
-  .ending-title-sub {
-    font-family: var(--font-serif);
-    font-size: 1.05rem;
-    color: var(--accent-gold);
-    margin-bottom: 24px;
-  }
+  .chat-controls input:focus { outline: none; border-color: var(--waterline); }
+  .send-btn { min-height: 44px; min-width: 56px; padding: 0 16px; border-radius: 22px; }
+
+  /* ---------- 모바일 하단 탭 (현장 / 녹취록) ---------- */
+  .pane-tabs { display: none; }
+
+  /* ---------- 엔딩 ---------- */
+  .ending-container { max-width: 760px; margin: 16px auto; text-align: center; }
+  .ending-title-main { font-family: var(--font-serif); font-size: clamp(1.7rem, 7vw, 2.4rem); font-weight: 900; color: var(--bone); letter-spacing: 0.12em; margin: 18px 0 8px; word-break: keep-all; }
+  .ending-title-sub { font-family: var(--font-serif); font-size: 1rem; color: var(--waterline); margin-bottom: 28px; word-break: keep-all; }
   .ending-story-box {
-    background: linear-gradient(180deg, rgba(20, 18, 17, 0.95), rgba(12, 14, 18, 0.98));
-    border: 1px solid var(--border-strong);
-    padding: 32px 36px;
-    border-radius: 4px;
-    text-align: left;
-    white-space: pre-line;
-    margin-bottom: 28px;
-    font-family: var(--font-serif);
-    font-size: 0.98rem;
-    line-height: 2.0;
-    color: var(--accent-parchment);
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85);
+    text-align: left; white-space: pre-line;
+    font-family: var(--font-serif); font-size: 1rem; line-height: 2.05; color: var(--bone-dim);
+    padding: 30px 32px; margin-bottom: 32px;
+    border-top: 1px solid var(--line-3); border-bottom: 1px solid var(--line-3);
+    word-break: keep-all;
   }
-  #creditCardCanvas {
-    border: 1px solid var(--accent-gold);
-    border-radius: 4px;
-    max-width: 100%;
-    margin: 16px auto;
-    display: block;
-    box-shadow: 0 16px 45px rgba(0, 0, 0, 0.85);
+  .credit-heading { font-family: var(--font-serif); color: var(--bone); font-size: 1rem; margin-bottom: 10px; }
+  #creditCardCanvas { width: 100%; max-width: 420px; height: auto; margin: 10px auto; display: block; border-radius: var(--radius); border: 1px solid var(--line-2); }
+  .ending-actions { display: flex; gap: 10px; justify-content: center; margin-top: 22px; flex-wrap: wrap; }
+
+  /* =========================================================
+     태블릿 이하
+     ========================================================= */
+  @media (max-width: 900px) {
+    .grid-2, .entry-grid { grid-template-columns: 1fr; }
+    .waterline-label { display: none; }
+
+    /* 게임 화면은 앱처럼: 헤더 아래 고정, 하단 탭으로 현장/녹취록 전환 */
+    body:has(#gameScreen.active) { overflow: hidden; }
+    #gameScreen.active {
+      position: fixed; left: 0; right: 0; top: var(--header-h);
+      height: calc(var(--app-h) - var(--header-h) - var(--tabbar-h) - var(--safe-b));
+      padding: 0; max-width: none; z-index: 1;
+    }
+    body.typing #gameScreen.active { height: calc(var(--app-h) - var(--header-h)); }
+    .game-layout { display: block; height: 100%; min-height: 0; }
+    .left-panel, .right-panel { height: 100%; border-radius: 0; border: 0; background: rgba(6, 10, 9, 0.55); }
+    .game-layout[data-pane="stage"] .right-panel { display: none; }
+    .game-layout[data-pane="log"] .left-panel { display: none; }
+    .panel-content { padding: 18px calc(16px + var(--safe-r)) 28px calc(16px + var(--safe-l)); }
+    .scene-head { padding: 12px calc(16px + var(--safe-r)) 10px calc(16px + var(--safe-l)); }
+    .chat-log { padding: 16px calc(14px + var(--safe-r)) 20px calc(14px + var(--safe-l)); }
+    .chat-header { display: none; }
+    #stageBannerSub { display: none; }
+    .jump-latest { bottom: 76px; }
+
+    .pane-tabs {
+      display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      height: calc(var(--tabbar-h) + var(--safe-b)); padding-bottom: var(--safe-b);
+      background: rgba(4, 7, 6, 0.96);
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      border-top: 1px solid var(--line-2);
+    }
+    body.typing .pane-tabs { display: none; }
+    .pane-tabs button {
+      flex: 1; border: 0; background: transparent; color: var(--murk);
+      font-family: var(--font-serif); font-size: 0.92rem; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      position: relative;
+    }
+    .pane-tabs button.on { color: var(--bone); }
+    .pane-tabs button.on::before { content: ""; position: absolute; top: -1px; left: 30%; right: 30%; height: 2px; background: var(--waterline); }
+    .unread { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--rust); color: #fff; font-family: var(--font-sans); font-size: 0.72rem; line-height: 20px; display: none; }
+    .unread.show { display: inline-block; }
+
+    .consensus-wrap, .consensus-wrap.left-align { align-items: stretch; width: 100%; }
+    .consensus-wrap .btn-primary { width: 100%; }
+    .move-box { flex-direction: column; align-items: stretch; }
+    .quota { text-align: left; }
+  }
+
+  @media (max-width: 600px) {
+    body { font-size: 14.5px; }
+    header.topbar { padding-left: calc(14px + var(--safe-l)); padding-right: calc(14px + var(--safe-r)); }
+    .brand h1 { font-size: 1.02rem; letter-spacing: 0.24em; }
+    .brand .sub { display: none; }
+    .screen { padding: 18px calc(14px + var(--safe-r)) calc(40px + var(--safe-b)) calc(14px + var(--safe-l)); }
+    .dossier-panel { padding: 18px 16px; }
+    .hero { padding: 7vh 4px 5vh; }
+    .hero-synopsis { font-size: 0.92rem; text-align: left; }
+    .clue-grid { grid-template-columns: 1fr; }
+    #lobbyRoomCodeText { font-size: 1.7rem; }
+    .ending-story-box { padding: 24px 4px; font-size: 0.96rem; }
+    .ending-actions .btn-primary, .ending-actions .btn-secondary { width: 100%; }
+    .mode-toggle button { padding: 0 10px; }
   }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="brand-title">
-    <h1>수향리(水鄕里)</h1>
-    <span class="sub">: 수몰선 아래의 묵시</span>
-    <span class="archive-stamp-mini">CASE FILE #1996-08</span>
-  </div>
-  <div class="status-bar">
-    <div class="bgm-control" title="배경음악 제어">
-      <button class="bgm-btn" id="bgmToggleBtn" onclick="toggleBgmMute()">🔊 BGM ON</button>
-      <span id="bgmTrackLabel" style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">TRK-01</span>
-      <input type="range" class="bgm-volume" id="bgmVolumeSlider" min="0" max="1" step="0.05" value="0.5" oninput="setBgmVolume(this.value)">
+<div class="atmo" aria-hidden="true">
+  <div class="fog f1"></div>
+  <div class="fog f2"></div>
+  <div class="rain"></div>
+  <div class="grain"></div>
+  <div class="vignette"></div>
+</div>
+
+<header class="topbar" id="topbar">
+  <div class="topbar-row">
+    <div class="brand">
+      <h1>수향리</h1>
+      <span class="sub">수몰선 아래의 묵시</span>
     </div>
-    <div class="hud-badge room" id="roomCodeBadge" style="display:none;">ROOM: ------</div>
-    <div class="hud-badge" id="myRoleBadge" style="display:none;">ROLE: -</div>
+    <div class="topbar-actions">
+      <button class="icon-btn bgm-btn" id="bgmToggleBtn" onclick="toggleBgmMute()" aria-label="배경음악 켜고 끄기">♪ 켜짐</button>
+      <button class="icon-btn" id="menuBtn" onclick="toggleMenu(event)" aria-expanded="false" aria-label="세션 메뉴">☰</button>
+    </div>
+  </div>
+  <div class="hud-strip">
     <div class="hud-badge act" id="phaseDisplay">신원 확인 대기</div>
-    <div class="hud-badge ap" id="apDisplay" style="display:none;">구역 조사: 2 / 2회</div>
+    <div class="hud-badge" id="apDisplay" style="display:none;">구역 조사: 2 / 2회</div>
     <div class="hud-badge danger" id="suspicionDisplay" style="display:none;">마을 의심도: 0%</div>
-    <button class="btn-secondary" id="leaveRoomBtn" style="display:none; padding:4px 9px; font-size:0.74rem;" onclick="leaveCurrentRoom()">세션 나가기</button>
+  </div>
+
+  <div class="menu-panel" id="menuPanel" onclick="event.stopPropagation()">
+    <div class="menu-row"><span>배경음악</span><span id="bgmTrackLabel">TRK-01</span></div>
+    <div class="menu-row"><span>음량</span><input type="range" class="bgm-volume" id="bgmVolumeSlider" min="0" max="1" step="0.05" value="0.5" oninput="setBgmVolume(this.value)" aria-label="음량"></div>
+    <div class="menu-row"><span>접속 코드</span><span class="hud-badge room" id="roomCodeBadge" style="display:none;">ROOM: ------</span></div>
+    <div class="menu-row"><span>내 역할</span><span class="hud-badge" id="myRoleBadge" style="display:none;">ROLE: -</span></div>
+    <div class="menu-row"><span></span><button class="btn-secondary small" id="leaveRoomBtn" style="display:none;" onclick="leaveCurrentRoom()">세션 나가기</button></div>
   </div>
 </header>
 
+<main>
+<canvas id="sceneCanvas" aria-hidden="true"></canvas>
 <!-- 0. 방 생성 / 입장 화면 -->
 <section id="connectScreen" class="screen active">
-  <div class="dossier-panel">
-    <div class="hero-banner">
-      <span class="hero-kicker">2-PLAYER OCCULT MYSTERY &amp; COOPERATIVE RP ARCHIVE</span>
-      <h2 class="hero-title">수향리(水鄕里)</h2>
-      <p class="hero-subtitle">— 수몰선 아래의 묵시 —</p>
-      <p class="hero-synopsis">
-        폭우로 유일한 외다리가 끊긴 밤, 두 사람은 붉은 물안개가 피어오르는 고립된 수몰 마을에 발을 들인다.<br>
-        밤마다 저수지 수면 위로 피어오르는 기이한 붉은 물결, 창문 너머로 들려오는 젖은 발소리와 수신(水神)의 저주—<br>
-        동행자와 흩어진 단서를 엮어 기괴한 마을의 괴담을 파헤치고 자정이 오기 전 이곳을 탈출해야 한다.
-      </p>
-      <div style="margin-top: 16px;">
-        <span class="red-stamp">비공개 수사 기록물 // 열람 주의</span>
-      </div>
+  <div class="hero">
+    <span class="hero-kicker">水鄕里</span>
+    <div class="title-wrap">
+      <h2 class="hero-title">수향리</h2>
+      <span class="waterline-label">― 수몰선</span>
+    </div>
+    <p class="hero-subtitle">수몰선 아래의 묵시</p>
+    <div class="hero-synopsis">
+      <p>폭우로 하나뿐인 외다리가 끊긴 밤, 두 사람은 붉은 물안개가 피어오르는 수몰 마을에 갇힌다.</p>
+      <p>밤마다 저수지 위로 번지는 붉은 물결, 창밖을 지나가는 젖은 발소리, 그리고 수신(水神)의 저주. 동행자와 흩어진 단서를 엮어 괴담의 실체를 밝히고, 자정이 오기 전에 이곳을 빠져나가야 한다.</p>
+    </div>
+    <span class="red-stamp">2인 협력 오컬트 미스터리</span>
+  </div>
+
+  <div class="entry-grid">
+    <div class="dossier-panel entry-card">
+      <span class="role-tag pc1">호스트 · PC 1</span>
+      <h3 class="panel-heading">새 사건 열기</h3>
+      <p class="panel-note">새 세션을 만들고 동행자에게 보낼 6자리 접속 코드를 받는다.</p>
+      <button class="btn-primary btn-block" onclick="createRoom()">사건 열기</button>
     </div>
 
-    <div class="grid-2">
-      <div class="dossier-panel" style="margin-bottom:0; background: rgba(12, 15, 20, 0.85);">
-        <h3 style="font-family:var(--font-serif); color: #38bdf8; margin-bottom: 8px;">Ⅰ. 새 사건 파일 개설 (호스트 / PC 1)</h3>
-        <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 18px;">
-          새로운 수향리 세션을 생성하고 동행자를 초대할 <strong>6자리 접속 코드</strong>를 발급받는다.
-        </p>
-        <button class="btn-primary" onclick="createRoom()">사건 기록 개설 (PC 1 입장)</button>
+    <div class="dossier-panel entry-card">
+      <span class="role-tag pc2">게스트 · PC 2</span>
+      <h3 class="panel-heading">코드로 합류하기</h3>
+      <div class="form-group">
+        <label for="joinCodeInput">호스트에게 받은 6자리 코드</label>
+        <input type="text" id="joinCodeInput" class="code-input" maxlength="6" placeholder="A7K92B" autocomplete="off" autocapitalize="characters" spellcheck="false" onkeydown="if(event.key==='Enter') joinRoom()">
       </div>
-
-      <div class="dossier-panel" style="margin-bottom:0; background: rgba(12, 15, 20, 0.85);">
-        <h3 style="font-family:var(--font-serif); color: #f472b6; margin-bottom: 8px;">Ⅱ. 초대 코드로 합류 (게스트 / PC 2)</h3>
-        <div class="form-group">
-          <label>호스트에게 전달받은 6자리 접속 코드</label>
-          <input type="text" id="joinCodeInput" maxlength="6" placeholder="예: A7K92B" style="font-family:var(--font-mono); text-transform: uppercase; font-weight: bold; letter-spacing: 3px;">
-        </div>
-        <button class="btn-primary" onclick="joinRoom()">현장 합류하기 (PC 2 입장)</button>
-      </div>
+      <button class="btn-primary btn-block" onclick="joinRoom()">현장에 합류하기</button>
     </div>
   </div>
 </section>
 
 <!-- 1. 대기실 (조사원 신원 등록) -->
 <section id="lobbyScreen" class="screen">
-  <div class="dossier-panel" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+  <div class="dossier-panel lobby-code-bar">
     <div>
-      <span style="font-family:var(--font-mono); color: var(--text-muted); font-size: 0.78rem;">SESSION ACCESS CODE — 동행자에게 아래 코드를 전달해야 한다</span>
-      <h2 id="lobbyRoomCodeText" style="font-family:var(--font-mono); color: var(--accent-gold); letter-spacing: 6px; font-size: 1.8rem;">------</h2>
-    </div>
-    <div style="text-align:right;">
-      <span class="red-stamp" style="margin-bottom:6px;">신원 대조 중</span>
-      <div id="connectionStatusText" style="font-size: 0.9rem; color: var(--accent-teal);">
-        PC 1 접속 완료 / PC 2 입장 대기 중...
+      <div class="lobby-code-label">동행자에게 이 코드를 보내세요</div>
+      <div class="code-row">
+        <h2 id="lobbyRoomCodeText">------</h2>
+        <button class="btn-secondary small" onclick="copyRoomCode(this)">코드 복사</button>
       </div>
     </div>
+    <div id="connectionStatusText">PC 1 접속 완료 / PC 2 입장 대기 중...</div>
   </div>
 
   <div class="dossier-panel">
     <div class="form-group" style="margin-bottom:0;">
-      <label>두 인물 간의 관계 설정 (양쪽 화면 실시간 동기화)</label>
+      <label for="relationInput">두 인물의 관계 (양쪽 화면에 함께 반영됨)</label>
       <input type="text" id="relationInput" value="서로의 등을 맡긴 파트너" onchange="syncRoomMeta()">
     </div>
   </div>
 
   <div class="grid-2">
-    <div class="dossier-panel" style="border-color: var(--border-strong);">
-      <h3 id="mySheetTitle" style="font-family:var(--font-serif); color: var(--accent-gold); margin-bottom: 14px;">내 인물 신원 기록</h3>
+    <div class="dossier-panel">
+      <h3 id="mySheetTitle" class="panel-heading" style="margin-bottom:14px;">내 인물 신원 기록</h3>
       <div class="form-group">
-        <label>성명 (캐릭터 이름)</label>
-        <input type="text" id="myCharName" placeholder="캐릭터 이름 입력" onchange="syncMyCharacter()">
+        <label for="myCharName">이름</label>
+        <input type="text" id="myCharName" placeholder="캐릭터 이름" onchange="syncMyCharacter()">
       </div>
       <div class="form-group">
-        <label>수향리 방문 사유 / 인물 배경</label>
-        <input type="text" id="myCharDesc" placeholder="예: 폭우를 피해 마을에 발을 들인 여행자" onchange="syncMyCharacter()">
+        <label for="myCharDesc">수향리에 온 이유</label>
+        <input type="text" id="myCharDesc" placeholder="예: 폭우를 피해 마을에 들어온 여행자" onchange="syncMyCharacter()">
       </div>
-      <p style="font-family:var(--font-serif); font-size: 0.86rem; color: var(--accent-teal); margin: 12px 0 8px;">
-        잔여 능력치 배분 포인트: <strong id="myPointsDisplay" style="font-family:var(--font-mono);">0</strong> / 12 (항목당 1~5)
-      </p>
+      <p class="points-line">남은 능력치 포인트 <strong id="myPointsDisplay" style="font-family:var(--font-mono);">0</strong> / 12 · 항목당 1~5</p>
       <div id="myStatsContainer"></div>
       <div style="margin-top: 18px;">
-        <button class="btn-secondary" id="readyBtn" onclick="toggleReady()" style="width:100%; font-weight:bold; padding:11px;">준비 완료 (READY)</button>
+        <button class="btn-secondary btn-block" id="readyBtn" onclick="toggleReady()" style="min-height:48px; font-weight:600;">준비 완료</button>
       </div>
     </div>
 
     <div class="dossier-panel">
-      <h3 style="font-family:var(--font-serif); color: var(--text-muted); margin-bottom: 14px;">동행자 신원 현황판</h3>
-      <div id="partnerStatusBox" style="color: var(--text-muted); font-size: 0.92rem; line-height: 1.8;">
-        상대방이 접속 코드를 입력해 합류하면 실시간으로 인물 정보가 표시된다.
+      <h3 class="panel-heading" style="margin-bottom:14px; color:var(--bone-dim);">동행자</h3>
+      <div id="partnerStatusBox" style="color: var(--murk); font-size: 0.9rem; line-height: 1.8;">
+        상대가 접속 코드로 합류하면 인물 정보가 여기에 표시된다.
       </div>
     </div>
   </div>
 
-  <div style="text-align: center; margin-top: 10px;" id="hostStartArea">
-    <button class="btn-primary" id="startSessionBtn" onclick="hostStartGame()" disabled>두 플레이어 모두 준비 완료 시 진입 가능</button>
+  <div id="hostStartArea">
+    <button class="btn-primary" id="startSessionBtn" onclick="hostStartGame()" disabled>두 사람 모두 준비되면 시작할 수 있다</button>
   </div>
 </section>
 
 <!-- 2. 메인 게임 화면 -->
 <section id="gameScreen" class="screen">
-  <div class="game-layout">
+  <div class="game-layout" id="gameLayout" data-pane="stage">
     <div class="left-panel">
-      <div class="tab-nav" id="mainTabNav" style="padding: 11px 18px; justify-content: space-between; align-items: center;">
-        <span id="stageBannerTitle" style="font-family:var(--font-serif); font-weight:700; font-size:0.94rem; color:var(--accent-gold); letter-spacing:1px;">서막 — 고립된 밤</span>
-        <span id="stageBannerSub" style="font-family:var(--font-mono); font-size:0.75rem; color:var(--text-muted);">PROLOGUE</span>
+      <div class="scene-head" id="mainTabNav">
+        <span id="stageBannerTitle">서막 — 고립된 밤</span>
+        <span id="stageBannerSub">서막</span>
       </div>
 
       <!-- 탭 1: 프롤로그 및 현장 탐색 -->
       <div id="tab-explore" class="panel-content">
-        <!-- 프롤로그 1단계: 고립과 피신 -->
         <div id="prologueStep1Box" class="prologue-card" style="display:none;">
-          <span class="prologue-step-tag">PROLOGUE I — 고립과 피신</span>
-          <h3 class="prologue-title">끊어진 외다리, 붉은 물안개의 경계</h3>
+          <span class="prologue-step-tag">서막 I · 고립과 마을의 금기</span>
+          <h3 class="prologue-title">끊어진 외다리, 그리고 이장이 들려준 수향리 괴담</h3>
           <div class="prologue-text">쏟아지는 장대비가 낡은 콘크리트 다리를 집어삼킨 순간, 외부로 이어지는 모든 길이 끊어졌다.
-차갑게 식어가는 빗물 속에서 두 사람은 붉은 물안개가 낮게 깔린 낯선 마을 어귀에 고립되었다.
-
-당장 젖은 옷을 말리고 하룻밤 머물 거처부터 찾아야 한다. 어둠이 짙게 내려앉은 골목 너머, 희미한 형광등 불빛이 새어 나오는 마을 회관 쪽으로 발길을 옮기는 수밖에 없다.</div>
+비를 피해 낡은 마을 회관으로 들어선 두 사람에게, 이장 최만석은 인자한 웃음 뒤에 서늘한 경계심을 감춘 채 구석진 여관방 열쇠를 건넸다. 그러고는 목소리를 낮추어 이 마을에 전해 내려오는 기이한 괴담을 들려주었다.</div>
+          <div class="prologue-quote">“수향리엔 30년 전 수몰 때 원혼이 된 수신(水神)의 저주가 서려 있소. 비가 억수같이 내리는 밤이면 저수지 물빛이 피처럼 붉게 물드는데, 그때 물가에 나간 사람은 어김없이 물귀신에게 홀려 끌려간다오. 밤에는 절대 저수지 선착장 쪽에 발을 들이지 마쇼.”</div>
           <div class="consensus-wrap left-align">
-            <button class="btn-primary" id="btnPrologue1" onclick="toggleStageConsensus('prologue1')">마을 회관으로 들어가 하룻밤 묵을 곳을 청한다</button>
+            <button class="btn-primary" id="btnPrologue1" onclick="toggleStageConsensus('prologue1')">경고를 뒤로한 채 안내받은 여관방으로 향한다</button>
             <div id="notePrologue1" class="consensus-status-note"></div>
           </div>
         </div>
 
-        <!-- 프롤로그 2단계: 기이한 환대와 불길한 징조 -->
         <div id="prologueStep2Box" class="prologue-card" style="display:none;">
-          <span class="prologue-step-tag">PROLOGUE II — 불길한 밤의 서막</span>
-          <h3 class="prologue-title">이장의 기이한 경고와 젖은 발자국</h3>
-          <div class="prologue-text">회관 안에서 마주친 이장 최만석은 겉으로는 인자한 웃음을 지으며 구석진 여관방을 내어주었다. 하지만 열쇠를 건네는 그의 눈빛에는 외지인을 향한 노골적인 경계심이 서려 있었다.</div>
-          <div class="prologue-quote">“밤에는 절대 저수지 선착장 쪽으로 나가지 마쇼. 비가 오는 날엔 물귀신이 산 사람을 홀려 끌고 가니까… 얌전히 방 안에만 계시는 게 목숨 부지하는 길이라오.”</div>
-          <div class="prologue-text">안내받은 여관방으로 향하던 두 사람은 복도 끝 열린 창문 너머로 기이한 광경을 목격한다. 저수지 수면 위로 피처럼 붉은 물결이 소용돌이치고, 방금 전까지 아무도 없던 젖은 나무 데크 위에 누군가 끌려간 듯한 진흙 자국이 선명하게 남아 있었다.
-
-그저 하룻밤 묵고 떠나려 했을 뿐인데, 이 마을 어딘가 단단히 잘못되어 가고 있다. 불길한 예감이 등줄기를 타고 흐른다. 자정이 오기 전에, 이 기괴한 마을에 무엇이 숨어 있는지 직접 알아내야만 한다.</div>
+          <span class="prologue-step-tag">서막 II · 기현상의 목격</span>
+          <h3 class="prologue-title">창밖에서 일렁이는 핏빛 저수지와 젖은 발자국</h3>
+          <div class="prologue-text">안내받은 여관방으로 향하던 두 사람은 복도 끝 열린 창문 너머로 믿기 힘든 광경을 목격한다.
+방금 전 이장이 들려준 괴담 그대로, 짙은 밤안개 속 저수지 수면 위로 피처럼 붉은 물결이 기괴하게 소용돌이치고 있었다.</div>
+          <div class="prologue-quote">그뿐만이 아니었다. 붉은 물안개가 피어오르는 선착장 나무 데크 위로, 마치 물속에서 막 기어 나온 듯 축축하게 젖은 맨발 자국과 누군가 질질 끌려간 듯한 진흙 흔적이 선명하게 이어져 있었다.</div>
+          <div class="prologue-text">단순한 시골 헛소문이라 치부하기엔 눈앞의 광경이 너무나 생생하다. 불길한 예감이 등줄기를 타고 흐른다. 이 마을에 도대체 무슨 일이 벌어지고 있는지, 붉은 물이 감추고 있는 흔적부터 직접 확인해 보아야 한다.</div>
           <div class="consensus-wrap left-align">
-            <button class="btn-primary" id="btnPrologue2" onclick="toggleStageConsensus('prologue2')">짐을 내려놓고, 방금 본 이상한 흔적을 확인하러 나선다</button>
+            <button class="btn-primary" id="btnPrologue2" onclick="toggleStageConsensus('prologue2')">짐을 내려놓고, 방금 목격한 저수지 선착장의 기현상을 확인하러 나선다</button>
             <div id="notePrologue2" class="consensus-status-note"></div>
           </div>
         </div>
 
-        <!-- 본 탐색 영역 (프롤로그 완료 후 표시) -->
         <div id="mainExploreArea" style="display:none;">
           <div id="night1Banner" class="night-interlude-box" style="display:none;">
-            <h4>[1일 차 심야] 낡은 여관방의 정전과 젖은 발자국</h4>
-            <p style="font-size: 0.88rem; color: var(--accent-parchment); margin-bottom: 12px; line-height: 1.8;">
-              첫날 조사를 마치고 숙소로 돌아온 자정, 갑자기 전등이 나가며 방 안이 암흑에 잠겼다. 창밖에서는 물이 뚝뚝 떨어지는 무거운 발소리가 맴돌다 사라졌고, 문틈으로는 축축하게 젖은 붉은 부적 한 장이 밀려 들어와 있었다.
-              지금까지 손에 넣은 단서들을 동행자와 함께 짚어본 뒤, 동이 트는 대로 다음 날 수색에 나서야겠다.
+            <h4>1일 차 심야에서 새벽까지 — 비명과 실종, 붉은 물가의 참극</h4>
+            <p>
+              첫날 조사를 마치고 숙소로 돌아온 자정 무렵, 마을 전체에 정전이 일어나며 암흑이 내려앉았다. 직후 저수지 쪽에서 찢어질 듯한 남자의 비명이 울려 퍼졌고, 창밖에서는 물이 뚝뚝 떨어지는 무거운 발소리가 스쳐 지나갔다.<br><br>
+              다음 날 새벽, 마을이 발칵 뒤집혔다. 어젯밤 회관 숙직을 서다 실종된 주민 <strong>박 서기</strong>가, 괴담 속 이야기 그대로 <strong>붉게 물든 저수지 선착장 데크 위에서 온몸이 젖은 참혹한 시신</strong>으로 발견된 것이다. 주민들은 “수신(水神)의 저주가 시작됐다”며 공포에 질려 술렁이지만, 현장의 흔적은 어딘가 석연치 않다. 지금까지 손에 넣은 단서를 짚어본 뒤, 사건의 배후를 파헤치러 나서야 한다.
             </p>
             <div class="consensus-wrap left-align">
-              <button class="btn-primary" id="startDay2Btn" style="padding: 9px 18px; font-size: 0.88rem;" onclick="toggleStageConsensus('night_interlude')">동이 트자마자 2일 차 수색에 나선다</button>
+              <button class="btn-primary" id="startDay2Btn" onclick="toggleStageConsensus('night_interlude')">새벽 안개를 뚫고 2일 차 현장 수색에 나선다</button>
               <div id="noteDay2" class="consensus-status-note"></div>
             </div>
           </div>
 
-          <!-- 현재 동행 중인 구역 헤더 -->
-          <div id="sharedRouteBox" style="background:rgba(12,15,21,0.92); border:1px solid var(--border-strong); padding:14px 16px; border-radius:4px; margin-bottom:14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div id="sharedRouteBox" class="route-box">
+            <div class="route-top">
               <div>
-                <span style="font-family:var(--font-mono); font-size:0.74rem; color:var(--accent-gold); letter-spacing:1px;">CURRENT LOCATION — 두 인물 동행 중</span>
-                <h3 id="currentSharedLocTitle" style="font-family:var(--font-serif); font-size:1.18rem; color:var(--accent-parchment); margin-top:2px;">저수지 선착장</h3>
+                <span class="route-kicker">두 사람이 함께 있는 곳</span>
+                <h3 id="currentSharedLocTitle">저수지 선착장</h3>
               </div>
-              <div style="text-align:right; font-family:var(--font-mono); font-size:0.78rem;">
-                <div id="myLocQuotaBadge" style="color:var(--accent-teal); font-weight:700;">내 잔여 조사: 2 / 2회</div>
-                <div id="partnerLocQuotaBadge" style="color:var(--text-muted); margin-top:2px;">동행자 잔여 조사: 2 / 2회</div>
+              <div class="quota">
+                <div id="myLocQuotaBadge">내 잔여 조사: 2 / 2회</div>
+                <div id="partnerLocQuotaBadge">동행자 잔여 조사: 2 / 2회</div>
               </div>
             </div>
-            <div id="visitedHistoryLine" style="margin-top:8px; padding-top:8px; border-top:1px dashed rgba(200,162,101,0.18); font-family:var(--font-serif); font-size:0.78rem; color:var(--text-muted); display:none;"></div>
+            <div id="visitedHistoryLine" style="display:none;"></div>
           </div>
 
           <div class="loc-desc" id="locationDesc"></div>
           <div id="spotsList"></div>
 
-          <!-- 다음 구역 동행 이동 컨트롤 (양측 합의 전환) -->
-          <div id="nextLocationBox" style="margin-top:16px; padding:14px 16px; background:rgba(16,19,26,0.92); border:1px dashed var(--border-strong); border-radius:4px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-            <div id="nextLocHintText" style="font-family:var(--font-serif); font-size:0.86rem; color:var(--accent-parchment); flex:1; min-width:210px;">
-              이 구역의 흔적을 살핀 뒤, 두 사람이 함께 발걸음을 옮긴다.
-            </div>
+          <div id="nextLocationBox" class="move-box">
+            <div id="nextLocHintText" class="move-hint">이 구역의 흔적을 살핀 뒤, 두 사람이 함께 발걸음을 옮긴다.</div>
             <div class="consensus-wrap">
-              <button class="btn-primary" id="btnNextLocation" style="padding:9px 18px; font-size:0.86rem;" onclick="toggleStageConsensus('explore_move')">이 구역을 떠나 다음 행적을 쫓는다</button>
+              <button class="btn-primary" id="btnNextLocation" onclick="toggleStageConsensus('explore_move')">이 구역을 떠나 다음 행적을 쫓는다</button>
               <div id="noteNextLocation" class="consensus-status-note"></div>
             </div>
           </div>
@@ -979,20 +859,13 @@
 
       <!-- 2단계: 주민 탐문 -->
       <div id="tab-interrogate" class="panel-content" style="display:none;">
-        <div class="loc-desc" style="border-left-color: var(--accent-crimson);">
-          이틀간의 수색을 마친 두 사람은 확보한 물증을 품에 지닌 채 마을 주민들과 마주 섰다. 이제 침묵과 거짓 뒤에 숨은 진실을 직접 추궁할 차례다.
-        </div>
-        <p style="font-family:var(--font-serif); font-size: 0.85rem; color: var(--text-muted); margin-bottom: 14px;">
-          확보하거나 공유받은 단서를 내밀어 모순을 추궁할 수 있다. (엉뚱한 단서를 들이밀면 주민들의 경계심만 키우게 된다.)
-        </p>
+        <div class="loc-desc rust">이틀간의 수색을 마친 두 사람은 확보한 물증을 품에 지닌 채 마을 주민들과 마주 섰다. 이제 침묵과 거짓 뒤에 숨은 진실을 직접 추궁할 차례다.</div>
+        <p class="stage-note">확보했거나 공유받은 단서를 내밀어 모순을 추궁한다. 엉뚱한 단서를 내밀면 주민들의 경계심만 커진다.</p>
         <div id="npcListContainer"></div>
-
-        <div style="margin-top:18px; padding:14px 16px; background:rgba(16,19,26,0.92); border:1px dashed var(--border-strong); border-radius:4px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <div style="font-family:var(--font-serif); font-size:0.86rem; color:var(--accent-parchment); flex:1; min-width:210px;">
-            주민들에게 캐물을 만큼 캐물었다면, 이제 단서들을 한데 모아 정리할 시간이다.
-          </div>
+        <div class="move-box">
+          <div class="move-hint">캐물을 만큼 캐물었다면, 이제 단서를 한데 모아 정리할 시간이다.</div>
           <div class="consensus-wrap">
-            <button class="btn-primary" id="btnFinishInterrogate" style="padding:9px 18px; font-size:0.86rem;" onclick="toggleStageConsensus('interrogate')">탐문을 마치고 숙소로 돌아가 단서를 정리한다</button>
+            <button class="btn-primary" id="btnFinishInterrogate" onclick="toggleStageConsensus('interrogate')">탐문을 마치고 숙소로 돌아가 단서를 정리한다</button>
             <div id="noteInterrogate" class="consensus-status-note"></div>
           </div>
         </div>
@@ -1000,26 +873,20 @@
 
       <!-- 3단계: 단서 대조 -->
       <div id="tab-deduction" class="panel-content" style="display:none;">
-        <div class="loc-desc" style="border-left-color: var(--accent-teal);">
-          어스름한 여관방 탁자 위에 이틀간 모은 단서와 주민들의 진술을 모두 펼쳐 놓았다. 각자 다른 시야에서 본 조각들을 맞물려 사건의 실체를 꿰뚫어야 한다.
-        </div>
-        <p style="font-family:var(--font-serif); font-size: 0.85rem; color: var(--text-muted); margin-bottom: 14px;">
-          단서와 진술 <strong>2개</strong>를 골라 서로의 모순을 맞춰보아야 한다. (아직 공유하지 않은 단서가 있다면 채팅창 위 버튼으로 먼저 공유하자)
-        </p>
+        <div class="loc-desc">어스름한 여관방 탁자 위에 이틀간 모은 단서와 주민들의 진술을 모두 펼쳐 놓았다. 각자 다른 시야에서 본 조각들을 맞물려 사건의 실체를 꿰뚫어야 한다.</div>
+        <p class="stage-note">단서나 진술 <strong>2개</strong>를 골라 맞춰본다. 아직 공유하지 않은 단서가 있다면 녹취록 입력창 위에서 먼저 공유하자.</p>
         <div class="clue-grid" id="clueBoardGrid"></div>
-        <div style="margin-bottom: 18px; display:flex; align-items:center; flex-wrap:wrap; gap:12px;">
-          <button class="btn-primary" style="padding: 9px 20px; font-size: 0.9rem;" onclick="combineClues()">선택한 두 단서 대조하기</button>
-          <span id="deductionFeedback" style="font-family:var(--font-serif); font-size: 0.88rem; color: var(--accent-gold);"></span>
+        <div class="deduce-row">
+          <button class="btn-primary" onclick="combineClues()">고른 두 단서 맞춰보기</button>
+          <span id="deductionFeedback"></span>
         </div>
-        <h4 style="font-family:var(--font-serif); color: var(--accent-teal); margin-bottom: 10px; letter-spacing: 1px;">[드러난 사건의 실체]</h4>
+        <h4 class="truth-heading">드러난 사건의 실체</h4>
         <div id="solvedTruthsList"></div>
 
-        <div style="margin-top:20px; padding:14px 16px; background:rgba(32,14,18,0.92); border:1px solid var(--accent-crimson); border-radius:4px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <div style="font-family:var(--font-serif); font-size:0.86rem; color:#fecaca; flex:1; min-width:210px;">
-            밤이 깊어지며 자정이 가까워지고 있다. 단서 정리를 마치고 자리에서 일어설 차례다.
-          </div>
+        <div class="move-box danger">
+          <div class="move-hint">밤이 깊어 자정이 가까워진다. 단서 정리를 마치고 자리에서 일어설 차례다.</div>
           <div class="consensus-wrap">
-            <button class="btn-primary" id="btnFinishDeduction" style="padding:9px 18px; font-size:0.86rem;" onclick="toggleStageConsensus('deduction')">단서 정리를 마치고 밖의 이상 징후를 확인한다</button>
+            <button class="btn-primary" id="btnFinishDeduction" onclick="toggleStageConsensus('deduction')">단서 정리를 마치고 밖의 이상 징후를 확인한다</button>
             <div id="noteDeduction" class="consensus-status-note"></div>
           </div>
         </div>
@@ -1029,80 +896,93 @@
       <div id="tab-climax" class="panel-content" style="display:none;">
         <div id="climaxActiveArea">
           <div class="timer-box">
-            <div style="font-family:var(--font-serif); font-size: 0.86rem; color: #fca5a5; letter-spacing: 1px;">[위기] 댐 수문 기폭 장치 작동까지 남은 시간</div>
+            <div class="timer-label">댐 수문 기폭 장치 작동까지</div>
             <div class="timer-digits" id="timerDisplay">03:00</div>
-            <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 4px;">잘못된 전선을 끊으면 쇼트가 일어나며 25초가 즉시 줄어든다.</div>
+            <div class="timer-note">잘못된 전선을 끊으면 25초가 줄어든다.</div>
           </div>
 
           <div id="chaseStage" class="spot-card">
-            <h4 style="font-family:var(--font-serif); color: #f87171; margin-bottom: 8px;">[1단계] 붉은 우비의 습격 — 강도현 저지</h4>
-            <p style="font-size: 0.88rem; margin-bottom: 12px; color: var(--accent-parchment);">
-              쇠파이프를 치켜든 강도현이 제어실 철문 앞을 가로막고 서 있다. 이대로 당할 수는 없다. 가진 능력으로 저자를 돌파해야만 한다!
-            </p>
-            <div style="display:flex; gap:10px; flex-wrap:wrap;">
-              <button class="btn-secondary" onclick="resolveChase('AGI')">민첩(AGI)으로 빈틈을 파고들어 철문 봉쇄</button>
-              <button class="btn-secondary" onclick="resolveChase('PHY')">체력(PHY)으로 정면 제압 (+30초 확보)</button>
+            <div class="chase-top">
+              <h4 class="climax-title rust" style="margin:0;">1단계 · 붉은 우비의 습격</h4>
+              <span id="chaseAttemptBadge">돌파 실패 누적: 0 / 3회</span>
+            </div>
+            <p class="chase-text">쇠파이프를 치켜든 강도현이 제어실 철문 앞을 가로막고 서 있다. 가진 능력으로 저자를 돌파해야 한다. 합쳐서 3번 실패하면 제압당해 붙잡힌다.</p>
+            <div id="chaseTensionScript" style="display:none;"></div>
+            <div class="chase-actions">
+              <button class="btn-secondary" onclick="resolveChase('AGI')">민첩으로 빈틈을 파고들어 철문 봉쇄</button>
+              <button class="btn-secondary" onclick="resolveChase('PHY')">체력으로 정면 제압 (+30초)</button>
             </div>
           </div>
 
           <div id="bombStage" class="spot-card" style="display:none;">
-            <h4 style="font-family:var(--font-serif); color: var(--accent-gold); margin-bottom: 10px;">[2단계] 2인 비대칭 협동 기폭 장치 해체</h4>
-            <div style="background: rgba(8, 10, 14, 0.9); padding: 14px; border-radius: 3px; font-size: 0.88rem; margin-bottom: 12px; border-left: 3px solid var(--accent-teal);">
-              <strong style="font-family:var(--font-serif); color: var(--accent-gold);">[내 시야에만 포착된 회로 단서]:</strong><br>
-              <span id="myAsymmetricHint" style="color: var(--accent-parchment);"></span>
+            <h4 class="climax-title mud">2단계 · 둘이 함께 해체하는 기폭 장치</h4>
+            <div class="hint-box">
+              <strong>내 눈에만 보이는 회로 단서</strong>
+              <span id="myAsymmetricHint"></span>
             </div>
-            <p style="font-size: 0.82rem; color: var(--text-muted);">녹취록(채팅)으로 동행자의 회로 정보와 맞춰본 뒤, 올바른 순서대로 전선 3가닥을 끊어야 한다.</p>
+            <p class="stage-note" style="margin-bottom:0;">녹취록으로 동행자의 회로 정보와 맞춰본 뒤, 올바른 순서대로 전선 3가닥을 끊는다.</p>
             <div class="wire-container" id="wireList"></div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- 우측 패널: 수사 녹취록 & 실시간 RP 창 -->
+    <!-- 우측 패널: 녹취록 & 실시간 RP -->
     <div class="right-panel">
       <div class="chat-header">
-        <span class="chat-header-title">현장 녹취록 &amp; 판정 기록</span>
-        <span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">REALTIME ARCHIVE</span>
+        <span class="chat-header-title">현장 녹취록</span>
+        <span class="chat-header-sub">판정과 대화가 실시간으로 남는다</span>
       </div>
       <div class="chat-log" id="chatLog"></div>
+      <button class="jump-latest" id="jumpLatestBtn" onclick="scrollChatToBottom(true)">↓ 최신 기록으로</button>
       <div class="chat-input-area">
-        <div id="quickShareBar" style="display:none; margin-bottom:8px; align-items:center; gap:6px; flex-wrap:wrap;">
-          <span style="font-family:var(--font-serif); font-size:0.76rem; color:var(--accent-gold);">미공유 단서:</span>
-          <select id="quickShareSelect" style="flex:1; min-width:160px; background:#11151c; border:1px solid rgba(200,162,101,0.35); color:var(--accent-parchment); padding:5px 8px; border-radius:3px; font-size:0.8rem;"></select>
-          <button class="btn-secondary" style="padding:5px 10px; font-size:0.78rem; border-color:var(--accent-gold); color:var(--accent-gold);" onclick="shareSelectedFromChat()">채팅으로 단서 공유</button>
+        <div id="quickShareBar" style="display:none;">
+          <span class="lbl">미공유 단서</span>
+          <select id="quickShareSelect" class="chat-select" style="min-height:38px; font-size:14px;"></select>
+          <button class="btn-secondary small accent" onclick="shareSelectedFromChat()">공유하기</button>
         </div>
         <div class="chat-controls">
-          <select id="msgTypeSelect" style="width: 120px;">
-            <option value="speech">대사 ("...")</option>
-            <option value="narration">행동 (*...*)</option>
+          <select id="msgTypeSelect" style="display:none;">
+            <option value="speech">대사</option>
+            <option value="narration">행동</option>
           </select>
-          <input type="text" id="chatInput" placeholder="인물의 대사나 행동을 입력한다 (Enter)" onkeydown="if(event.key==='Enter') sendChat()">
-          <button class="btn-primary" style="padding: 9px 18px;" onclick="sendChat()">기록</button>
+          <div class="mode-toggle" role="group" aria-label="입력 종류">
+            <button type="button" class="on" data-mode="speech" onclick="setMsgMode('speech')">대사</button>
+            <button type="button" data-mode="narration" onclick="setMsgMode('narration')">행동</button>
+          </div>
+          <input type="text" id="chatInput" placeholder="대사를 입력한다" enterkeyhint="send" autocomplete="off" onkeydown="if(event.key==='Enter' && !event.isComposing) sendChat()">
+          <button class="btn-primary send-btn" onclick="sendChat()" aria-label="기록">기록</button>
         </div>
       </div>
     </div>
   </div>
+
+  <nav class="pane-tabs" aria-label="화면 전환">
+    <button type="button" class="on" data-pane="stage" onclick="setMobilePane('stage')">현장</button>
+    <button type="button" data-pane="log" onclick="setMobilePane('log')">녹취록 <span class="unread" id="unreadBadge"></span></button>
+  </nav>
 </section>
 
-<!-- 3. 엔딩 시네마틱 & 크레딧 카드 화면 -->
+<!-- 3. 엔딩 -->
 <section id="endingScreen" class="screen">
   <div class="ending-container">
-    <div style="margin-bottom: 12px;"><span class="red-stamp">사건 종결 // CASE CLOSED</span></div>
+    <span class="red-stamp">사건 종결</span>
     <h2 class="ending-title-main" id="endingMainTitle"></h2>
     <p class="ending-title-sub" id="endingSubTitle"></p>
 
     <div class="ending-story-box" id="endingBodyText"></div>
 
-    <h3 style="font-family:var(--font-serif); color: var(--accent-gold); margin-bottom: 10px; letter-spacing: 2px;">수향리 사건 종결 크레딧 카드</h3>
-    <canvas id="creditCardCanvas" width="800" height="420"></canvas>
+    <h3 class="credit-heading">사건 종결 크레딧 카드</h3>
+    <canvas id="creditCardCanvas" width="1080" height="1440"></canvas>
 
-    <div style="display: flex; gap: 14px; justify-content: center; margin-top: 22px; flex-wrap: wrap;">
-      <button class="btn-primary" onclick="downloadCreditCard()">크레딧 카드 저장 (.PNG)</button>
-      <button class="btn-secondary" onclick="downloadHtmlLog()">전체 현장 녹취록 저장 (.HTML)</button>
-      <button class="btn-secondary" style="border-color: var(--accent-gold); color: var(--accent-gold);" onclick="terminateSessionAndReturnLobby()">세션 종료 및 새 게임 시작 (초기 화면으로)</button>
+    <div class="ending-actions">
+      <button class="btn-primary" onclick="downloadCreditCard()">크레딧 카드 저장 (PNG)</button>
+      <button class="btn-secondary" onclick="downloadHtmlLog()">녹취록 저장 (HTML)</button>
+      <button class="btn-secondary" onclick="terminateSessionAndReturnLobby()">세션 끝내고 처음으로</button>
     </div>
   </div>
 </section>
+</main>
 
 <script>
 // =========================================================================
@@ -1123,35 +1003,86 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
 
 // ================= 0. BGM 오디오 매니저 (track1.mp3, track2.mp3, track3.mp3) =================
-const bgmTracks = {
-  1: new Audio('track1.mp3'),
-  2: new Audio('track2.mp3'),
-  3: new Audio('track3.mp3')
-};
-Object.values(bgmTracks).forEach(audio => {
+// HTML 문서 내 실제 <audio> 요소를 우선 사용하고 상대경로(./track1.mp3) 및 후보 경로를 자동 폴백
+function createManagedAudio(trackNum) {
+  const candidates = [
+    `./track${trackNum}.mp3`,
+    `track${trackNum}.mp3`,
+    `./audio/track${trackNum}.mp3`,
+    `./bgm/track${trackNum}.mp3`
+  ];
+  const audio = new Audio();
   audio.loop = true;
   audio.volume = 0.5;
   audio.preload = 'auto';
-});
+  audio.dataset.candidateIdx = '0';
+  audio.dataset.trackNum = String(trackNum);
+  audio.src = candidates[0];
+
+  audio.addEventListener('error', () => {
+    const idx = Number(audio.dataset.candidateIdx || '0') + 1;
+    if (idx < candidates.length) {
+      audio.dataset.candidateIdx = String(idx);
+      audio.src = candidates[idx];
+      audio.load();
+    } else {
+      const labelEl = document.getElementById('bgmTrackLabel');
+      if (labelEl && currentTrackNum === trackNum) {
+        labelEl.innerText = `ERR: track${trackNum}.mp3 없음`;
+        labelEl.style.color = '#f87171';
+      }
+    }
+  });
+
+  return audio;
+}
+
+const bgmTracks = {
+  1: createManagedAudio(1),
+  2: createManagedAudio(2),
+  3: createManagedAudio(3)
+};
 
 let currentTrackNum = 0;
 let isBgmMuted = false;
 let targetVolume = 0.5;
 let fadeInterval = null;
+let bgmUnlockInFlight = false;
+
+function updateBgmStatusBadge(trackNum, state) {
+  const labelEl = document.getElementById('bgmTrackLabel');
+  if (!labelEl) return;
+  const names = { 1: 'TRK-01 (수색)', 2: 'TRK-02 (위기)', 3: 'TRK-03 (종결)' };
+  const base = names[trackNum] || `TRK-0${trackNum}`;
+  if (state === 'playing') {
+    labelEl.innerText = `${base} ▶`;
+    labelEl.style.color = 'var(--accent-teal)';
+  } else if (state === 'blocked') {
+    labelEl.innerText = `${base} (클릭시 재생)`;
+    labelEl.style.color = 'var(--accent-gold)';
+  } else if (state === 'muted') {
+    labelEl.innerText = `${base} (음소거)`;
+    labelEl.style.color = 'var(--text-muted)';
+  }
+}
 
 function playBgmTrack(trackNum) {
   const nextAudio = bgmTracks[trackNum];
   if (!nextAudio) return;
 
-  const labels = { 1: 'TRK-01 (수색)', 2: 'TRK-02 (위기)', 3: 'TRK-03 (종결)' };
-  document.getElementById('bgmTrackLabel').innerText = labels[trackNum] || '';
-
-  // 이미 같은 트랙이 선택되어 있고 실제로 재생 중이라면 유지
-  if (currentTrackNum === trackNum && !nextAudio.paused) {
+  if (isBgmMuted) {
+    currentTrackNum = trackNum;
+    updateBgmStatusBadge(trackNum, 'muted');
     return;
   }
 
-  // 다른 트랙은 즉시 정리하고, 이전 트랙이 재생 중일 때만 크로스페이드 대상에 포함
+  // 이미 같은 트랙이 선택되어 있고 실제로 재생 중이라면 유지
+  if (currentTrackNum === trackNum && !nextAudio.paused) {
+    updateBgmStatusBadge(trackNum, 'playing');
+    return;
+  }
+
+  // 다른 트랙 정리 및 이전 트랙 크로스페이드 대상 확인
   let prevAudio = null;
   Object.entries(bgmTracks).forEach(([numStr, audio]) => {
     const num = Number(numStr);
@@ -1160,7 +1091,7 @@ function playBgmTrack(trackNum) {
         prevAudio = audio;
       } else {
         audio.pause();
-        audio.currentTime = 0;
+        try { audio.currentTime = 0; } catch (e) {}
       }
     }
   });
@@ -1171,16 +1102,21 @@ function playBgmTrack(trackNum) {
     fadeInterval = null;
   }
 
-  nextAudio.muted = isBgmMuted;
+  nextAudio.muted = false;
 
-  // 이전 트랙이 실제로 재생 중이 아닐 경우(초기 진입 / 자동재생 차단 후 재시도) 즉시 목표 볼륨으로 재생 시도
   if (!prevAudio) {
     nextAudio.volume = targetVolume;
     const playPromise = nextAudio.play();
-    if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => {
-        // 브라우저 자동재생 정책으로 차단된 경우 다음 사용자 클릭 시 재시도할 수 있도록 paused 상태 유지
-      });
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise
+        .then(() => {
+          updateBgmStatusBadge(trackNum, 'playing');
+        })
+        .catch(() => {
+          updateBgmStatusBadge(trackNum, 'blocked');
+        });
+    } else {
+      updateBgmStatusBadge(trackNum, nextAudio.paused ? 'blocked' : 'playing');
     }
     return;
   }
@@ -1188,8 +1124,14 @@ function playBgmTrack(trackNum) {
   // 이전 트랙이 재생 중이었다면 크로스페이드 전환
   nextAudio.volume = 0;
   const playPromise = nextAudio.play();
-  if (playPromise && typeof playPromise.catch === 'function') {
-    playPromise.catch(() => {});
+  if (playPromise && typeof playPromise.then === 'function') {
+    playPromise
+      .then(() => {
+        updateBgmStatusBadge(trackNum, 'playing');
+      })
+      .catch(() => {
+        updateBgmStatusBadge(trackNum, 'blocked');
+      });
   }
 
   let step = 0;
@@ -1201,7 +1143,7 @@ function playBgmTrack(trackNum) {
       prevAudio.volume = Math.max(0, targetVolume * (1 - ratio));
       if (step >= totalSteps) {
         prevAudio.pause();
-        prevAudio.currentTime = 0;
+        try { prevAudio.currentTime = 0; } catch (e) {}
       }
     }
     if (!nextAudio.paused) {
@@ -1217,12 +1159,14 @@ function playBgmTrack(trackNum) {
 
 function toggleBgmMute() {
   isBgmMuted = !isBgmMuted;
-  Object.values(bgmTracks).forEach(a => a.muted = isBgmMuted);
+  Object.values(bgmTracks).forEach(a => { a.muted = isBgmMuted; });
   const btn = document.getElementById('bgmToggleBtn');
-  btn.innerText = isBgmMuted ? '🔇 BGM OFF' : '🔊 BGM ON';
-  btn.style.color = isBgmMuted ? '#8b949e' : 'var(--accent-gold)';
-  if (!isBgmMuted) {
-    const trackToPlay = currentTrackNum || 1;
+  btn.innerText = isBgmMuted ? '♪ 꺼짐' : '♪ 켜짐';
+  btn.classList.toggle('off', isBgmMuted);
+  const trackToPlay = currentTrackNum || 1;
+  if (isBgmMuted) {
+    updateBgmStatusBadge(trackToPlay, 'muted');
+  } else {
     playBgmTrack(trackToPlay);
   }
 }
@@ -1234,56 +1178,77 @@ function setBgmVolume(val) {
   }
 }
 
-// 사용자 상호작용 발생 시 정지(paused) 상태인 현재 트랙을 언제든 재시도
-function resumeBlockedBgmOnGesture() {
-  if (isBgmMuted) return;
+// iOS Safari / Chrome 등 모든 모바일·데스크톱 브라우저에서 첫 클릭/터치 시 오디오 잠금 해제
+function unlockAndPlayBgmOnGesture() {
+  if (isBgmMuted || bgmUnlockInFlight) return;
   const trackToPlay = currentTrackNum || 1;
   const audio = bgmTracks[trackToPlay];
-  if (audio && audio.paused) {
-    playBgmTrack(trackToPlay);
+  if (!audio) return;
+  if (!audio.paused) {
+    updateBgmStatusBadge(trackToPlay, 'playing');
+    return;
+  }
+
+  bgmUnlockInFlight = true;
+  audio.muted = false;
+  audio.volume = targetVolume;
+  const p = audio.play();
+  if (p && typeof p.then === 'function') {
+    p.then(() => {
+      bgmUnlockInFlight = false;
+      currentTrackNum = trackToPlay;
+      updateBgmStatusBadge(trackToPlay, 'playing');
+    }).catch(() => {
+      bgmUnlockInFlight = false;
+      updateBgmStatusBadge(trackToPlay, 'blocked');
+    });
+  } else {
+    bgmUnlockInFlight = false;
   }
 }
-document.addEventListener('pointerdown', resumeBlockedBgmOnGesture);
-document.addEventListener('keydown', resumeBlockedBgmOnGesture);
+
+['click', 'touchstart', 'pointerdown', 'keydown'].forEach(evtName => {
+  document.addEventListener(evtName, unlockAndPlayBgmOnGesture, { passive: true });
+});
 
 // ================= 1. 시나리오 고정 데이터 =================
 const STAT_LABELS = { PHY: '체력', INT: '지능', AGI: '민첩', OBS: '관찰력' };
 
 const LOCATIONS = {
+  DOCK: {
+    name: '저수지 선착장',
+    desc: '썩은 수초와 차가운 물안개가 자욱한 물가다. 방금 전 여관 창밖에서 보았던 것처럼 검붉은 물결이 소용돌이치고, 물속에 잠긴 옛 마을의 종탑 끄트머리가 기괴하게 솟아 있다.',
+    spots: [
+      { id: 'DOCK_01', title: '물가에 붉게 고인 부유물과 침전물', stat: 'INT', clueId: 'C_DOCK_01', clueName: '[단서 #01] 붉은 물의 화학 성분', succ: '기괴한 피빛 물결을 유리병에 담아 확인해 보니 피도 녹조도 아니다. 중금속과 산업용 폐기물(페놀 화합물)이 수압에 밀려 바닥에서 솟구치고 있었다.', fail: '검붉은 물결이 소용돌이치며 사람의 얼굴 형상을 띠는 듯하다. 서늘한 공포에 뒷걸음질 쳤다.' },
+      { id: 'DOCK_02', title: '선착장 나무 데크의 젖은 진흙 끌림 자국', stat: 'OBS', clueId: 'C_DOCK_02', clueName: '[단서 #02] 부자연스러운 끌림 흔적', succ: '물귀신이 끌고 간 흔적치곤 이상하다. 물속에서 나온 발자국이 아니라, 누군가 육지에서 무거운 물체를 끌고 와 물가에 세워둔 뒤 되돌아간 군화 발자국이 섞여 있다.', fail: '나무판자 위에는 축축한 진흙 자국과 손톱으로 긁힌 듯한 기괴한 흔적만 어지럽게 남아 있다.' },
+      { id: 'DOCK_03', title: '수면 아래로 이어지는 녹슨 쇠사슬', stat: 'PHY', clueId: 'C_DOCK_03', clueName: '[단서 #03] 수중 족쇄와 콘크리트', succ: '온 힘을 다해 묵직한 쇠사슬을 끌어올렸다. 끝에는 사람 발목 크기의 녹슨 족쇄와 30년 전 시멘트 덩어리가 매달려 있다.', fail: '미끄러운 이끼를 밟고 물에 빠질 뻔했다. 젖은 옷자락에서 썩은 진흙 악취가 진동한다.' }
+    ]
+  },
   HALL: {
     name: '마을 회관',
     desc: '음습한 곰팡이 냄새 위에 값싼 방향제 냄새를 덧씌운 공간이다. 벽면에는 30년 전 댐 준공식 기념사진이 위태롭게 걸려 있다.',
     spots: [
-      { id: 'HALL_01', title: '벽면의 댐 준공식 기념사진', stat: 'OBS', clueId: 'C_HALL_01', clueName: '[단서 #01] 조작된 준공식 사진', succ: '사진 구석, 환하게 웃고 있는 이장 뒤편으로 밧줄에 묶인 채 끌려가는 무당 일가족의 흐릿한 실루엣이 찍혀 있다. 하단에 적힌 날짜는 수몰 바로 전날이다.', fail: '빛바랜 흑백 사진 속 인물들의 눈동자가 전부 이쪽을 노려보는 듯한 기괴한 착각이 들어 시선을 돌렸다.' },
-      { id: 'HALL_02', title: '이장실의 잠긴 철제 캐비닛', stat: 'AGI', clueId: 'C_HALL_02', clueName: '[단서 #02] 보상금 배분 각서', succ: '가는 철사를 밀어 넣어 자물쇠를 소리 없이 따냈다. 30년 전 주민들에게 거액의 보상금이 차등 지급된 비밀 각서 사본이 들어 있다.', fail: '철사가 부러지며 쇳소리가 크게 울렸다. 복도 밖에서 인기척이 멈칫하다 이쪽으로 다가온다! (마을 의심도 +15%)', suspicion: 15 },
-      { id: 'HALL_03', title: '회관 창고의 제사용 굿 도구함', stat: 'INT', clueId: 'C_HALL_03', clueName: '[단서 #03] 가짜 무속 도구', succ: '부적에 쓰인 한자가 엉터리인 데다 방울 안쪽에는 최근 칠한 붉은 페인트 자국이 묻어 있다. 누군가 귀신의 저주를 흉내 내고 있는 셈이다.', fail: '피비린내 나는 부적들을 들여다보고 있자니, 이곳의 원혼이 정말로 산 자들을 저주하고 있다는 불길한 예감이 엄습한다.' }
-    ]
-  },
-  DOCK: {
-    name: '저수지 선착장',
-    desc: '썩은 수초와 시멘트 가루 냄새가 진동하는 물가다. 짙은 물안개 너머로 수면 아래 잠긴 옛 마을의 종탑 끄트머리가 기괴하게 솟아 있다.',
-    spots: [
-      { id: 'DOCK_01', title: '물가에 붉게 고인 부유물과 침전물', stat: 'INT', clueId: 'C_DOCK_01', clueName: '[단서 #04] 붉은 물의 화학 성분', succ: '피도 녹조도 아니다. 중금속과 산업용 폐기물(페놀 화합물)이 수압에 밀려 바닥에서 솟구치며 물빛을 붉게 물들이고 있었다.', fail: '검붉은 물결이 소용돌이치며 사람의 얼굴 형상을 띠는 듯하다. 서늘한 공포에 뒷걸음질 쳤다.' },
-      { id: 'DOCK_02', title: '첫 희생자가 발견된 젖은 나무 데크', stat: 'OBS', clueId: 'C_DOCK_02', clueName: '[단서 #05] 위장된 익사 흔적', succ: '익사체 주변에 마른 진흙 발자국이 찍혀 있다. 물속에서 끌려 나온 것이 아니라, 육지에서 교살한 뒤 물가에 눕혀 놓은 흔적이다.', fail: '나무판자 위에는 희생자가 물속으로 끌려가며 허우적댄 듯한 긁힌 자국만 어지럽게 남아 있다.' },
-      { id: 'DOCK_03', title: '수면 아래로 이어지는 수중 쇠사슬', stat: 'PHY', clueId: 'C_DOCK_03', clueName: '[단서 #06] 수중 족쇄와 콘크리트', succ: '온 힘을 다해 묵직한 쇠사슬을 끌어올렸다. 끝에는 사람 발목 크기의 족쇄와 콘크리트 덩어리가 매달려 있다.', fail: '미끄러운 이끼를 밟고 물에 빠질 뻔했다. 젖은 옷자락에서 썩은 진흙 악취가 진동한다.' }
-    ]
-  },
-  SHOP: {
-    name: '낡은 잡화점',
-    desc: '먼지 쌓인 통조림과 눅눅한 담배 냄새가 가득한 가게다. 카운터 뒤에는 치매를 앓는 척하는 노파(윤씨)가 웅크리고 앉아 있다.',
-    spots: [
-      { id: 'SHOP_01', title: '노파(윤씨)가 흥얼거리는 옛노래', stat: 'OBS', clueId: 'C_SHOP_01', clueName: '[단서 #07] 노파의 증언 녹취', succ: '헛소리 같던 노랫말은 30년 전 수몰 당일 밤, 마을 사람들이 무당 일가족을 양수장에 가두고 시멘트를 부었던 순서를 묘사하는 자백이었다.', fail: '노파가 갑자기 손목을 꽉 쥐며 “외지인 놈들, 수신님 제물이 되러 왔냐!”라고 비명을 질렀다! (마을 의심도 +20%)', suspicion: 20 },
-      { id: 'SHOP_02', title: '카운터 아래 찢어진 외상 장부', stat: 'INT', clueId: 'C_SHOP_02', clueName: '[단서 #08] 폐기물 불법 매립 장부', succ: '찢어진 페이지를 맞춰보니, 외부 폐기물 처리 업자와 이장이 주고받은 차명 계좌와 매립 위치(구 양수장 지하)가 적혀 있다.', fail: '곰팡이가 피어 잉크가 번져 있다. 알아볼 수 있는 건 붉은 글씨로 적힌 “살려달라”는 낙서뿐이다.' },
-      { id: 'SHOP_03', title: '창고 구석의 붉은 우비와 장화 더미', stat: 'AGI', clueId: 'C_SHOP_03', clueName: '[단서 #09] 피 묻은 붉은 우비', succ: '우비 안쪽 소매 끝에서 갓 묻은 핏자국과, 마을 청년 강도현의 이름이 적힌 세탁소 태그를 찾아냈다.', fail: '선반 위 깡통들이 와르르 쏟아졌다. 카운터 쪽에서 노파의 날카로운 시선이 등 뒤를 꿰뚫는다! (마을 의심도 +15%)', suspicion: 15 }
+      { id: 'HALL_01', title: '벽면의 댐 준공식 기념사진', stat: 'OBS', clueId: 'C_HALL_01', clueName: '[단서 #04] 조작된 준공식 사진', succ: '사진 구석, 환하게 웃고 있는 이장 뒤편으로 밧줄에 묶인 채 끌려가는 무당 일가족의 흐릿한 실루엣이 찍혀 있다. 하단에 적힌 날짜는 수몰 바로 전날이다.', fail: '빛바랜 흑백 사진 속 인물들의 눈동자가 전부 이쪽을 노려보는 듯한 기괴한 착각이 들어 시선을 돌렸다.' },
+      { id: 'HALL_02', title: '이장실의 잠긴 철제 캐비닛', stat: 'AGI', clueId: 'C_HALL_02', clueName: '[단서 #05] 보상금 배분 각서', succ: '가는 철사를 밀어 넣어 자물쇠를 소리 없이 따냈다. 30년 전 주민들에게 거액의 보상금이 차등 지급된 비밀 각서 사본이 들어 있다.', fail: '철사가 부러지며 쇳소리가 크게 울렸다. 복도 밖에서 인기척이 멈칫하다 이쪽으로 다가온다! (마을 의심도 +15%)', suspicion: 15 },
+      { id: 'HALL_03', title: '회관 창고의 제사용 굿 도구함', stat: 'INT', clueId: 'C_HALL_03', clueName: '[단서 #06] 가짜 무속 도구', succ: '수신의 저주를 막는다는 부적의 한자가 엉터리인 데다, 무당 방울 안쪽에는 핏자국이 아닌 최근 칠한 붉은 페인트 자국이 묻어 있다.', fail: '피비린내 나는 부적들을 들여다보고 있자니, 이곳의 원혼이 정말로 산 자들을 저주하고 있다는 불길한 예감이 엄습한다.' }
     ]
   },
   SHRINE: {
     name: '당산나무 사당',
     desc: '마을 뒷산 중턱, 썩은 새끼줄과 빛바랜 오색 천이 휘감긴 거대한 고목 아래 자리한 무당의 옛 거처다.',
     spots: [
-      { id: 'SHRINE_01', title: '불에 그을린 신당의 마루 밑바닥', stat: 'PHY', clueId: 'C_SHRINE_01', clueName: '[단서 #10] 무당의 핏빛 일기장', succ: '썩은 마룻바닥을 뜯어내자 기름종이에 싸인 일기장이 나왔다. “이장 놈들이 폐기물 매립을 반대하는 우리 식구를 저주받은 무당으로 몰아 죽이려 한다”고 적혀 있다.', fail: '마루 밑에서 썩은 쥐 사체와 벌레 떼가 쏟아져 나와 반사적으로 뒷걸음질 쳤다.' },
-      { id: 'SHRINE_02', title: '당산나무 뿌리 밑의 낡은 주석 상자', stat: 'OBS', clueId: 'C_SHRINE_02', clueName: '[단서 #11] 어린 시절의 출생 기록', succ: '상자 속 흑백 사진에는 30년 전 무당의 어린 아들 “강도현”이 이장 집안의 양자로 입적되기 직전의 기록과 출생 증명서가 들어 있다.', fail: '나무뿌리가 상자를 꽉 조이고 있어 틈새로 빛바랜 종이 끄트머리만 보일 뿐 꺼내지 못했다.' },
-      { id: 'SHRINE_03', title: '사당 벽면에 긁혀진 기이한 문양', stat: 'INT', clueId: 'C_SHRINE_03', clueName: '[단서 #12] 수문 개방 암호 메모', succ: '주술 문양처럼 보이던 낙서는 사실 옛 양수장 제어반의 배선 순서와 비상 수문 개방 번호를 은유적으로 적어둔 설계 메모였다.', fail: '기괴한 붉은 선들을 오래 들여다보고 있자니 어지럼증과 함께 귓가에 환청이 맴도는 듯하다.' }
+      { id: 'SHRINE_01', title: '불에 그을린 신당의 마루 밑바닥', stat: 'PHY', clueId: 'C_SHRINE_01', clueName: '[단서 #07] 무당의 핏빛 일기장', succ: '썩은 마룻바닥을 뜯어내자 기름종이에 싸인 일기장이 나왔다. “이장 놈들이 폐기물 매립을 반대하는 우리 식구를 저주받은 무당으로 몰아 죽이려 한다”고 적혀 있다.', fail: '마루 밑에서 썩은 쥐 사체와 벌레 떼가 쏟아져 나와 반사적으로 뒷걸음질 쳤다.' },
+      { id: 'SHRINE_02', title: '당산나무 뿌리 밑의 낡은 주석 상자', stat: 'OBS', clueId: 'C_SHRINE_02', clueName: '[단서 #08] 어린 시절의 출생 기록', succ: '상자 속 흑백 사진에는 30년 전 무당의 어린 아들 “강도현”이 이장 집안의 양자로 입적되기 직전의 기록과 출생 증명서가 들어 있다.', fail: '나무뿌리가 상자를 꽉 조이고 있어 틈새로 빛바랜 종이 끄트머리만 보일 뿐 꺼내지 못했다.' },
+      { id: 'SHRINE_03', title: '사당 벽면에 긁혀진 기이한 문양', stat: 'INT', clueId: 'C_SHRINE_03', clueName: '[단서 #09] 수문 개방 암호 메모', succ: '주술 문양처럼 보이던 낙서는 사실 옛 양수장 제어반의 배선 순서와 비상 수문 개방 번호를 은유적으로 적어둔 설계 메모였다.', fail: '기괴한 붉은 선들을 오래 들여다보고 있자니 어지럼증과 함께 귓가에 환청이 맴도는 듯하다.' }
+    ]
+  },
+  SHOP: {
+    name: '낡은 잡화점',
+    desc: '박 서기의 시신이 발견된 뒤 마을 전체가 공포에 얼어붙은 아침. 먼지 쌓인 잡화점 카운터 뒤에는 치매를 앓는 척하는 노파(윤씨)가 떨며 웅크리고 있다.',
+    spots: [
+      { id: 'SHOP_01', title: '노파(윤씨)가 흥얼거리는 옛노래', stat: 'OBS', clueId: 'C_SHOP_01', clueName: '[단서 #10] 노파의 증언 녹취', succ: '헛소리 같던 노랫말은 30년 전 수몰 당일 밤, 마을 사람들이 무당 일가족을 양수장에 가두고 시멘트를 부었던 순서를 묘사하는 자백이었다.', fail: '노파가 갑자기 손목을 꽉 쥐며 “외지인 놈들, 수신님 제물이 되러 왔냐!”라고 비명을 질렀다! (마을 의심도 +20%)', suspicion: 20 },
+      { id: 'SHOP_02', title: '카운터 아래 찢어진 외상 장부', stat: 'INT', clueId: 'C_SHOP_02', clueName: '[단서 #11] 폐기물 불법 매립 장부', succ: '찢어진 페이지를 맞춰보니, 외부 폐기물 처리 업자와 이장이 주고받은 차명 계좌와 매립 위치(구 양수장 지하)가 적혀 있다.', fail: '곰팡이가 피어 잉크가 번져 있다. 알아볼 수 있는 건 붉은 글씨로 적힌 “살려달라”는 낙서뿐이다.' },
+      { id: 'SHOP_03', title: '창고 구석의 젖은 붉은 우비 더미', stat: 'AGI', clueId: 'C_SHOP_03', clueName: '[단서 #12] 피 묻은 붉은 우비', succ: '어젯밤 비를 맞은 듯 축축한 붉은 우비 소매 끝에서 갓 묻은 핏자국과, 마을 청년 강도현의 이름이 적힌 세탁소 태그를 찾아냈다.', fail: '선반 위 깡통들이 와르르 쏟아졌다. 카운터 쪽에서 노파의 날카로운 시선이 등 뒤를 꿰뚫는다! (마을 의심도 +15%)', suspicion: 15 }
     ]
   },
   SCHOOL: {
@@ -1291,7 +1256,7 @@ const LOCATIONS = {
     desc: '수몰선 바로 위 언덕에 방치된 2층짜리 붉은 벽돌 학교다. 깨진 유리창 사이로 빗바람이 기괴한 소리를 내며 휘몰아친다.',
     spots: [
       { id: 'SCHOOL_01', title: '교무실의 30년 전 학적부 캐비닛', stat: 'OBS', clueId: 'C_SCHOOL_01', clueName: '[단서 #13] 조작된 전출 기록', succ: '수몰 직전 일주일 사이, 마을 아이들 전원이 전학 간 것으로 처리되어 있으나 실제로는 무당의 아들 단 한 명만 외부 보육원으로 보내진 기록이 확인된다.', fail: '먼지가 자욱하게 피어올라 기침이 터졌다. 창밖 어둠 속에서 누군가 손전등을 비추다 사라진다! (마을 의심도 +15%)', suspicion: 15 },
-      { id: 'SCHOOL_02', title: '과학실 시약장의 비어 있는 독극물 병', stat: 'INT', clueId: 'C_SCHOOL_02', clueName: '[단서 #14] 신경독 시약 흔적', succ: '최근에 누군가 시약장을 뜯어 근육 이완제를 꺼내 간 흔적이 있다. 희생자들이 저항 한 번 못 하고 교살당한 이유가 설명된다.', fail: '깨진 유리 조각에 손끝을 스쳐 붉은 피가 배어 나왔다.' },
+      { id: 'SCHOOL_02', title: '과학실 시약장의 비어 있는 독극물 병', stat: 'INT', clueId: 'C_SCHOOL_02', clueName: '[단서 #14] 신경독 시약 흔적', succ: '최근에 누군가 시약장을 뜯어 근육 이완제를 꺼내 간 흔적이 있다. 새벽에 발견된 박 서기가 저항 한 번 못 하고 교살당한 뒤 물가에 눕혀진 이유가 설명된다.', fail: '깨진 유리 조각에 손끝을 스쳐 붉은 피가 배어 나왔다.' },
       { id: 'SCHOOL_03', title: '2층 옥상 급수탑 뒤의 은신처', stat: 'AGI', clueId: 'C_SCHOOL_03', clueName: '[단서 #15] 외지인 감시 일지', succ: '사다리를 타고 급수탑 뒤에 오르자, 누군가 망원경으로 마을 입구와 두 사람의 일거수일투족을 시간대별로 기록한 수첩이 놓여 있다.', fail: '녹슨 사다리가 삐걱거리며 무너져 큰 소음을 냈다! (마을 의심도 +15%)', suspicion: 15 }
     ]
   },
@@ -1367,7 +1332,7 @@ const RECIPES = [
   { id: 'T1', req: ['C_DOCK_01', 'C_SHOP_02'], title: '《은폐된 환경 범죄》', desc: '저수지의 붉은 물은 원혼의 저주가 아닌, 30년 전 불법 매립된 산업 폐기물이 유출된 결과였다.' },
   { id: 'T2', req: ['C_HALL_01', 'C_PUMP_01'], title: '《계획된 집단 학살》', desc: '무당 일가족은 수몰 사고가 아니라, 보상금을 노린 마을 사람들에 의해 양수장 지하에 생매장당했다.' },
   { id: 'T3', req: ['C_HALL_02', 'C_SHOP_01'], title: '《피로 맺어진 공범》', desc: '주민들이 침묵하는 이유는 살인의 대가로 댐 보상금과 폐기물 처리비를 나눠 가진 공범이기 때문이다.' },
-  { id: 'T4', req: ['C_DOCK_02', 'C_HALL_03'], title: '《연출된 연쇄 살인》', desc: '피해자들은 익사한 것이 아니다. 누군가 신경독을 사용해 교살한 뒤 가짜 무속 도구로 귀신의 소행처럼 위장했다.' },
+  { id: 'T4', req: ['C_DOCK_02', 'C_HALL_03'], title: '《연출된 저주와 살인》', desc: '선착장의 끌림 흔적과 박 서기의 죽음은 물귀신의 소행이 아니다. 누군가 가짜 무속 도구와 붉은 페인트로 수신의 저주처럼 연출한 살인극이었다.' },
   { id: 'T5', req: ['C_SHOP_03', 'C_PUMP_03'], title: '《생존자의 복수극》', desc: '연쇄 살인의 진범은 원혼이 아닌, 30년 전 유일하게 살아남은 아이 “강도현”이었다.' },
   { id: 'T6', req: ['C_SHRINE_01', 'C_SCHOOL_01'], title: '《조작된 마을의 역사》', desc: '무당은 저주를 내린 것이 아니라 환경 범죄를 고발하려 했으며, 마을은 이를 은폐하기 위해 학적부까지 조작했다.' },
   { id: 'T7', req: ['C_SHRINE_02', 'C_NPC_GRANNY_2'], title: '《돌아온 탕아의 덫》', desc: '강도현은 자신의 정체를 숨긴 채 댐 관리소 직원으로 위장 취업하여 수년간 치밀하게 마을 전체를 수장시킬 계획을 세웠다.' },
@@ -1427,6 +1392,20 @@ const ENDINGS = {
 
 30년 전 그날 밤과 단 한 치도 다를 바 없는 거짓말 위로, {PC1}와(과) {PC2}의 흔적은 수향리의 물안개 속으로 영원히 사라졌다.`
   },
+  BAD_CAPTURED: {
+    title: '《수몰선 아래의 제물》',
+    sub: '— 30년 전 그날 밤처럼, 철문은 다시 용접되었다 —',
+    stamp: '수몰선 아래의 제물 — 영원히 행방불명된 두 명의 외지인.',
+    survived: false,
+    body: `세 번째로 휘둘러진 쇠파이프가 어둠을 가르는 순간, 더는 피할 곳도, 버틸 힘도 남아 있지 않았다.
+
+차가운 시멘트 바닥 위로 쓰러진 {PC1}와(과) {PC2}의 시야 위로, 붉은 우비 사이로 드러난 강도현의 싸늘하고 공허한 눈동자가 내려다보았다.
+“진실을 캐내려 했던 건 고맙습니다. 하지만 당신들도 결국 이 마을의 진흙을 밟은 외지인일 뿐입니다.”
+
+질질 끌려가는 몸 뒤로 무거운 녹슨 철문이 쾅— 하고 닫혔다. 30년 전 무당 일가족이 손톱이 부러지도록 긁어댔던 바로 그 옛 양수장 지하실이었다. 바깥에서 불꽃이 튀며 철문을 용접하는 쇳소리가 울려 퍼졌고, 이어 댐의 비상 수문이 열리며 차갑고 검붉은 저수지 물이 배수구를 타고 무섭게 차오르기 시작했다.
+
+며칠 뒤 폭우가 그치고 수향리로 들어온 구조대는 끊어진 외다리 너머에서 주인을 잃은 두 사람의 짐가방만을 발견했다. 폭우에 휩쓸려 실종된 것으로 처리된 {PC1}와(과) {PC2}의 이름은, 그렇게 수몰선 아래 잠긴 붉은 물속에서 영원히 행방불명되었다.`
+  },
   HIDDEN: {
     title: '《공범자들의 밤》',
     sub: '— 괴물을 죽인 자, 그 자리에 앉다 —',
@@ -1448,37 +1427,37 @@ const SCENARIO_ROUTE = [
     key: 'DOCK',
     day: 'day1',
     stepLabel: '1일 차 — 첫 번째 행적',
-    moveLog: '두 사람은 여관방 창문 너머로 보았던 젖은 발자국을 쫓아, 새벽안개가 자욱한 [저수지 선착장]으로 함께 발을 옮겼다.'
+    moveLog: '두 사람은 여관방 창문 너머로 보았던 붉은 물결과 젖은 발자국을 확인하기 위해 [저수지 선착장]으로 함께 발을 옮겼다.'
   },
   {
     key: 'HALL',
     day: 'day1',
     stepLabel: '1일 차 — 두 번째 행적',
-    moveLog: '선착장의 수상한 흔적을 뒤로한 채, 두 사람은 마을의 모든 기록과 권력이 모이는 [마을 회관] 안으로 함께 들어섰다.'
-  },
-  {
-    key: 'SHOP',
-    day: 'day1',
-    stepLabel: '1일 차 — 세 번째 행적',
-    moveLog: '마을 회관을 나온 두 사람은 어스름한 골목 어귀에서 불빛이 새어 나오는 [낡은 잡화점]으로 함께 발걸음을 옮겼다.'
+    moveLog: '선착장의 기이한 흔적을 뒤로한 채, 두 사람은 마을의 역사와 30년 전 기록이 남아 있는 [마을 회관]으로 함께 들어섰다.'
   },
   {
     key: 'SHRINE',
+    day: 'day1',
+    stepLabel: '1일 차 — 세 번째 행적',
+    moveLog: '수신의 저주와 무당 집안에 얽힌 소문의 실체를 확인하기 위해, 두 사람은 뒷산 중턱의 [당산나무 사당]으로 함께 올라갔다.'
+  },
+  {
+    key: 'SHOP',
     day: 'day2',
     stepLabel: '2일 차 — 첫 번째 행적',
-    moveLog: '날이 밝자마자 두 사람은 마을 뒷산 중턱, 썩은 새끼줄이 휘감긴 [당산나무 사당]으로 함께 올라갔다.'
+    moveLog: '박 서기의 참혹한 시신이 발견된 새벽, 두 사람은 마을의 비밀을 알고 있는 노파를 만나기 위해 [낡은 잡화점]으로 함께 향했다.'
   },
   {
     key: 'SCHOOL',
     day: 'day2',
     stepLabel: '2일 차 — 두 번째 행적',
-    moveLog: '사당에서 내려온 두 사람은 수몰선 바로 위 언덕에 방치된 [폐교된 수향분교]의 녹슨 교문을 함께 밀고 들어섰다.'
+    moveLog: '잡화점을 나온 두 사람은 30년 전 사라진 아이들의 기록과 독극물의 출처를 쫓아 [폐교된 수향분교]로 함께 들어섰다.'
   },
   {
     key: 'PUMP',
     day: 'day2',
     stepLabel: '2일 차 — 세 번째 행적',
-    moveLog: '수향분교를 나온 두 사람은 수몰 지구 경계에 방치된 붉은 물안개 너머 [폐쇄된 옛 양수장]으로 함께 향했다.'
+    moveLog: '수향분교를 나온 두 사람은 모든 비극이 시작된 수몰 경계 너머 [폐쇄된 옛 양수장]으로 함께 발걸음을 옮겼다.'
   }
 ];
 
@@ -1534,6 +1513,9 @@ function resetClientToConnectScreen(noticeMessage) {
   isAdvancingStage = false;
 
   document.body.classList.remove('urgent-mode');
+  closeMenu();
+  lastSeenStatus = null;
+  unreadCount = 0; updateUnreadBadge();
   ['lobbyScreen', 'gameScreen', 'endingScreen'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.remove('active');
@@ -1554,12 +1536,13 @@ function resetClientToConnectScreen(noticeMessage) {
 
   const readyBtn = document.getElementById('readyBtn');
   if (readyBtn) {
-    readyBtn.innerText = '준비 완료 (READY)';
+    readyBtn.innerText = '준비 완료';
     readyBtn.style.borderColor = 'var(--border-dim)';
     readyBtn.style.color = 'var(--accent-parchment)';
   }
 
   playBgmTrack(1);
+  requestAnimationFrame(() => renderHeroScene(true));
   if (noticeMessage) {
     alert(noticeMessage);
   }
@@ -1629,7 +1612,7 @@ async function restoreSessionIfAvailable() {
 
   if (isReady) {
     const btn = document.getElementById('readyBtn');
-    btn.innerText = '신원 등록 완료 (취소하려면 클릭)';
+    btn.innerText = '준비됨 · 누르면 취소';
     btn.style.borderColor = 'var(--accent-teal)';
     btn.style.color = 'var(--accent-teal)';
   }
@@ -1701,6 +1684,7 @@ async function createRoom() {
     locAttempts: {},
     suspicion: 0,
     chaseCleared: false,
+    chaseFails: 0,
     timerEndAt: null,
     cutWires: [],
     endingKey: null,
@@ -1818,6 +1802,7 @@ function attachRealtimeListeners() {
     }
   });
 
+  logsAttachedAt = Date.now();
   roomRef.child('logs').on('child_added', (snap) => {
     const l = snap.val();
     let displayText = l.text;
@@ -1828,15 +1813,18 @@ function attachRealtimeListeners() {
       displayClass = 'system';
     }
     const chatLog = document.getElementById('chatLog');
+    const stick = isChatNearBottom() || l.type === myRole;
     const div = document.createElement('div');
     div.className = `msg ${displayClass}`;
     if (displayClass === 'pc1' || displayClass === 'pc2') {
-      div.innerHTML = `<div class="msg-sender">${l.sender}</div><div>${displayText}</div>`;
+      div.innerHTML = `<div class="msg-sender">${escapeHtml(l.sender)}</div><div>${escapeHtml(displayText)}</div>`;
     } else {
-      div.innerHTML = `<strong>[${l.sender}]</strong> ${displayText}`;
+      div.innerHTML = `<div class="msg-sender">${l.sender}</div><div>${displayText}</div>`;
     }
     chatLog.appendChild(div);
-    chatLog.scrollTop = chatLog.scrollHeight;
+    if (stick) scrollChatToBottom(false);
+    else document.getElementById('jumpLatestBtn').classList.add('show');
+    noteIncomingLog();
   });
 }
 
@@ -1851,11 +1839,11 @@ function renderMyStatControls() {
     const row = document.createElement('div');
     row.className = 'stat-row';
     row.innerHTML = `
-      <span>${label} <span style="font-family:var(--font-mono); font-size:0.78rem; color:var(--text-muted);">(${key})</span></span>
+      <span>${label}<span class="stat-key">${key}</span></span>
       <div class="stat-controls">
-        <button onclick="changeMyStat('${key}', -1)">-</button>
+        <button onclick="changeMyStat('${key}', -1)" aria-label="${label} 내리기">−</button>
         <span>${localStats[key]}</span>
-        <button onclick="changeMyStat('${key}', 1)">+</button>
+        <button onclick="changeMyStat('${key}', 1)" aria-label="${label} 올리기">+</button>
       </div>
     `;
     container.appendChild(row);
@@ -1891,7 +1879,7 @@ function syncRoomMeta() {
 function toggleReady() {
   isReady = !isReady;
   const btn = document.getElementById('readyBtn');
-  btn.innerText = isReady ? '신원 등록 완료 (취소하려면 클릭)' : '준비 완료 (READY)';
+  btn.innerText = isReady ? '준비됨 · 누르면 취소' : '준비 완료';
   btn.style.borderColor = isReady ? 'var(--accent-teal)' : 'var(--border-dim)';
   btn.style.color = isReady ? 'var(--accent-teal)' : 'var(--accent-parchment)';
   syncMyCharacter();
@@ -1916,12 +1904,10 @@ function updateLobbyUI() {
   } else {
     const s = partner.stats || {};
     pBox.innerHTML = `
-      <p style="font-family:var(--font-serif); font-size:1.15rem; color:var(--accent-parchment); font-weight:700; margin-bottom:6px;">
-        ${partner.name} ${partner.ready ? '<span style="color:var(--accent-teal); font-size:0.85rem;">[준비 완료]</span>' : '<span style="color:var(--accent-gold); font-size:0.85rem;">[조서 작성 중]</span>'}
-      </p>
-      <p style="margin-bottom:14px; color:#cbd5e1;">${partner.desc || '기록 없음'}</p>
-      <div style="background:rgba(8,10,14,0.85); border:1px solid var(--border-dim); padding:12px; border-radius:3px; font-family:var(--font-mono); font-size:0.82rem; color:var(--accent-gold);">
-        체력(PHY): ${s.PHY} &nbsp;|&nbsp; 지능(INT): ${s.INT} &nbsp;|&nbsp; 민첩(AGI): ${s.AGI} &nbsp;|&nbsp; 관찰(OBS): ${s.OBS}
+      <p class="partner-name">${escapeHtml(partner.name)}${partner.ready ? '<span class="partner-state ready">준비 완료</span>' : '<span class="partner-state writing">작성 중</span>'}</p>
+      <p class="partner-desc">${escapeHtml(partner.desc || '기록 없음')}</p>
+      <div class="partner-stats">
+        <div><b>${s.PHY}</b>체력</div><div><b>${s.INT}</b>지능</div><div><b>${s.AGI}</b>민첩</div><div><b>${s.OBS}</b>관찰</div>
       </div>
     `;
   }
@@ -1930,7 +1916,7 @@ function updateLobbyUI() {
     const startBtn = document.getElementById('startSessionBtn');
     const bothReady = roomData.pc1.joined && roomData.pc2.joined && roomData.pc1.ready && roomData.pc2.ready;
     startBtn.disabled = !bothReady;
-    startBtn.innerText = bothReady ? '수향리로 발을 들인다 (도입 개시)' : '두 플레이어 모두 준비 완료 시 진입 가능';
+    startBtn.innerText = bothReady ? '수향리로 들어간다' : '두 사람 모두 준비되면 시작할 수 있다';
   }
 }
 
@@ -1942,7 +1928,7 @@ async function hostStartGame() {
     currentLoc: 'DOCK',
     stageReady: { pc1: false, pc2: false }
   });
-  pushLog('system', '서막 — 고립', `폭우가 낡은 콘크리트 다리를 집어삼킨 순간, 외부로 이어지는 모든 길이 끊어졌다. [${roomData.pc1.name}]와(과) [${roomData.pc2.name}]는 붉은 물안개가 낮게 깔린 낯선 마을 '수향리' 어귀에 고립되었다. 당장 비를 피하고 하룻밤 머물 곳부터 찾아야 한다.`);
+  pushLog('system', '서막 I — 마을의 괴담', `폭우로 다리가 끊겨 수향리에 고립된 [${roomData.pc1.name}]와(과) [${roomData.pc2.name}]는 마을 회관으로 피신했다. 이장 최만석은 여관방 열쇠를 건네며 “비 오는 밤엔 저수지 물이 피처럼 붉게 물들고, 물귀신이 산 사람을 홀려 끌고 간다”는 섬뜩한 마을 괴담을 들려주었다.`);
 }
 
 async function toggleStageConsensus(stageKey) {
@@ -1994,7 +1980,7 @@ async function executeStageTransition(stageKey) {
 
   if (stageKey === 'prologue1') {
     await roomRef.update({ status: 'prologue2', stageReady: resetReady });
-    pushLog('system', '마을 회관', `마을 회관의 이장 최만석은 인자한 웃음 뒤에 묘한 경계심을 감춘 채 여관방을 내어주며 “밤에는 절대 저수지 선착장 쪽으로 나가지 마쇼”라는 기이한 경고를 남겼다. 그리고 방으로 향하던 두 사람의 시야에, 붉게 물든 저수지와 데크 위의 수상한 진흙 자국이 들어왔다.`);
+    pushLog('system', '서막 II — 기현상의 목격', `여관방으로 향하던 두 사람은 복도 창문 너머로 이장이 말한 괴담 그대로 피처럼 붉게 소용돌이치는 저수지 수면과, 선착장 데크 위로 이어진 젖은 진흙 끌림 자국을 목격했다.`);
   } else if (stageKey === 'prologue2') {
     await roomRef.update({
       status: 'day1',
@@ -2002,12 +1988,12 @@ async function executeStageTransition(stageKey) {
       currentLoc: 'DOCK',
       stageReady: resetReady
     });
-    pushLog('system', '1일 차 개시 — 저수지 선착장', `방금 여관방 창문 너머로 보았던 젖은 발자국을 확인하기 위해, 두 사람은 어둠이 깔린 [저수지 선착장]으로 함께 발을 옮겼다.`);
+    pushLog('system', '1일 차 개시 — 저수지 선착장', `방금 목격한 붉은 물결과 젖은 발자국의 정체를 확인하기 위해, 두 사람은 안개가 자욱한 [저수지 선착장]으로 함께 발을 옮겼다.`);
   } else if (stageKey === 'explore_move') {
     const idx = roomData.routeIndex || 0;
     if (idx === 2 && roomData.status === 'day1') {
       await roomRef.update({ status: 'night_interlude', stageReady: resetReady });
-      pushLog('system', '1일 차 심야', '해가 저물고 짙은 물안개가 마을 전체를 삼켰다. 여관방으로 돌아온 자정, 전등이 나가며 문틈으로 축축하게 젖은 붉은 부적이 밀려 들어왔다. 동행자와 각자 알아낸 단서들을 나누어 짚어본 뒤, 동이 트는 대로 다음 날 수색에 나서야겠다.');
+      pushLog('system', '사건 발생 — 심야의 비명과 실종', '첫날 조사를 마치고 돌아온 자정, 마을에 정전이 일어나며 저수지 쪽에서 찢어질 듯한 비명이 울려 퍼졌다! 다음 날 새벽, 밤사이 실종되었던 회관 직원이 붉은 저수지 선착장에서 온몸이 젖은 익사체로 발견되었다. 괴담이 현실이 된 듯 공포에 휩싸인 마을 속에서, 두 사람은 사건의 진짜 배후를 쫓기 시작했다.');
       return;
     }
     if (idx >= SCENARIO_ROUTE.length - 1) {
@@ -2059,7 +2045,7 @@ function renderConsensusButtonUI(btnId, noteId, defaultLabel) {
 
   if (myStageReady) {
     btn.classList.add('btn-ready-active');
-    btn.innerText = '✓ 다음 단계 이동 준비 완료 (준비 취소)';
+    btn.innerText = '이동 준비됨 · 누르면 취소';
   } else {
     btn.classList.remove('btn-ready-active');
     btn.innerText = defaultLabel;
@@ -2175,7 +2161,10 @@ function updateGameUI() {
   } else {
     apBadge.style.display = 'none';
   }
-  document.getElementById('suspicionDisplay').innerText = `마을 의심도: ${roomData.suspicion}%`;
+  const susEl = document.getElementById('suspicionDisplay');
+  susEl.innerText = `마을 의심도 ${roomData.suspicion}%`;
+  susEl.style.setProperty('--p', Math.min(100, roomData.suspicion || 0));
+  handleStageChangeForMobile(st);
 
   const p1Box = document.getElementById('prologueStep1Box');
   const p2Box = document.getElementById('prologueStep2Box');
@@ -2189,19 +2178,20 @@ function updateGameUI() {
   mainArea.style.display = 'none';
   nightBanner.style.display = 'none';
   document.body.classList.remove('urgent-mode');
+  stageTitle.classList.remove('urgent');
 
   if (st === 'prologue1') {
     setVisibleStagePanel('explore');
     p1Box.style.display = 'block';
     stageTitle.innerText = '서막 I — 고립과 피신';
-    stageSub.innerText = 'PROLOGUE I';
+    stageSub.innerText = '서막';
     document.getElementById('phaseDisplay').innerText = '서막 I: 고립과 피신';
     renderConsensusButtonUI('btnPrologue1', 'notePrologue1', '마을 회관으로 들어가 하룻밤 묵을 곳을 청한다');
   } else if (st === 'prologue2') {
     setVisibleStagePanel('explore');
     p2Box.style.display = 'block';
     stageTitle.innerText = '서막 II — 이장의 기이한 경고';
-    stageSub.innerText = 'PROLOGUE II';
+    stageSub.innerText = '서막';
     document.getElementById('phaseDisplay').innerText = '서막 II: 기이한 경고';
     renderConsensusButtonUI('btnPrologue2', 'notePrologue2', '짐을 내려놓고, 방금 본 이상한 흔적을 확인하러 나선다');
   } else if (st === 'day1' || st === 'day2') {
@@ -2209,7 +2199,7 @@ function updateGameUI() {
     mainArea.style.display = 'block';
     const dayLabel = st === 'day1' ? '1일 차' : '2일 차';
     stageTitle.innerText = `마을 행적 (${dayLabel}) — ${LOCATIONS[activeLocKey].name}`;
-    stageSub.innerText = st === 'day1' ? 'DAY 01 · INVESTIGATION' : 'DAY 02 · INVESTIGATION';
+    stageSub.innerText = st === 'day1' ? '1일 차 수색' : '2일 차 수색';
     document.getElementById('phaseDisplay').innerText = `${dayLabel}: ${LOCATIONS[activeLocKey].name}`;
     renderLocations();
   } else if (st === 'night_interlude') {
@@ -2217,7 +2207,7 @@ function updateGameUI() {
     mainArea.style.display = 'block';
     nightBanner.style.display = 'block';
     stageTitle.innerText = '1일 차 심야 — 여관방의 정전';
-    stageSub.innerText = 'NIGHT INTERLUDE';
+    stageSub.innerText = '심야';
     document.getElementById('phaseDisplay').innerText = '1일 차 심야: 여관방의 정전';
     renderLocations();
     renderConsensusButtonUI('startDay2Btn', 'noteDay2', '동이 트자마자 2일 차 수색에 나선다');
@@ -2225,7 +2215,7 @@ function updateGameUI() {
     setVisibleStagePanel('interrogate');
     const interCount = Object.keys(roomData.interrogatedTriggers || {}).length;
     stageTitle.innerText = `주민 탐문 — 확보한 증언 (${interCount}건)`;
-    stageSub.innerText = 'INTERROGATION';
+    stageSub.innerText = '탐문';
     document.getElementById('phaseDisplay').innerText = '주민 탐문: 진실 추궁';
     renderNpcList();
     renderConsensusButtonUI('btnFinishInterrogate', 'noteInterrogate', '탐문을 마치고 숙소로 돌아가 단서를 정리한다');
@@ -2233,7 +2223,7 @@ function updateGameUI() {
     setVisibleStagePanel('deduction');
     const truthCnt = Object.keys(roomData.solvedTruths || {}).length;
     stageTitle.innerText = `단서 대조 — 드러난 실체 (${truthCnt}건)`;
-    stageSub.innerText = 'DEDUCTION';
+    stageSub.innerText = '추리';
     document.getElementById('phaseDisplay').innerText = '단서 대조: 사건의 재구성';
     renderDeductionBoard();
     renderConsensusButtonUI('btnFinishDeduction', 'noteDeduction', '단서 정리를 마치고 밖의 이상 징후를 확인한다');
@@ -2241,8 +2231,8 @@ function updateGameUI() {
     setVisibleStagePanel('climax');
     document.body.classList.add('urgent-mode');
     stageTitle.innerText = '최종장 — 양수장 제어실';
-    stageSub.innerText = 'FINAL CLIMAX';
-    stageTitle.style.color = '#f87171';
+    stageSub.innerText = '최종장';
+    stageTitle.classList.add('urgent');
     document.getElementById('phaseDisplay').innerText = '최종장: 심야 제어실';
     startSyncedTimer();
     renderClimaxStages();
@@ -2295,7 +2285,7 @@ function renderLocations() {
     const card = document.createElement('div');
     card.className = `spot-card ${doneBy ? 'done' : ''}`;
 
-    let btnLabel = `${roomData[myRole].name}(으)로 가까이 다가가 살펴본다 (목표치 ${dc}+)`;
+    let btnLabel = `가까이 다가가 살펴본다 · 목표 ${dc} 이상`;
     if (doneBy) {
       btnLabel = `${doneBy}이(가) 이미 확인한 지점이다`;
     } else if (isExplorePhase && myRemain <= 0) {
@@ -2304,8 +2294,8 @@ function renderLocations() {
 
     card.innerHTML = `
       <div class="spot-header">
-        <span class="spot-title">${spot.title} ${doneBy ? `<span style="color:var(--accent-teal); font-size:0.8rem;">[확인 완료: ${doneBy}]</span>` : ''}</span>
-        <span class="spot-stat">요구: ${STAT_LABELS[spot.stat]} (${spot.stat})</span>
+        <span class="spot-title">${spot.title}${doneBy ? `<span class="spot-done-tag">${escapeHtml(doneBy)} 확인 완료</span>` : ''}</span>
+        <span class="spot-stat">${STAT_LABELS[spot.stat]}</span>
       </div>
       <div>
         <button class="btn-secondary" ${doneBy || !canExplore ? 'disabled' : ''} onclick="investigate('${spot.id}')">
@@ -2546,19 +2536,15 @@ function renderDeductionBoard() {
     const isVisible = isMine || clue.shared;
     const isSel = selectedClues.includes(clue.id);
 
-    div.className = `clue-item ${isSel ? 'selected' : ''}`;
-    if (!isVisible) {
-      div.style.opacity = '0.78';
-      div.style.borderStyle = 'dashed';
-    }
+    div.className = `clue-item ${isSel ? 'selected' : ''} ${isVisible ? '' : 'hidden-clue'}`;
 
     let badgeHtml = '';
     if (clue.shared) {
-      badgeHtml = `<span style="display:inline-block; font-family:var(--font-mono); font-size:0.7rem; color:var(--accent-teal); margin-bottom:4px;">[공유 완료 — 양측 열람 가능]</span>`;
+      badgeHtml = `<span class="clue-badge shared">공유됨 · 둘 다 열람 가능</span>`;
     } else if (isMine) {
-      badgeHtml = `<span style="display:inline-block; font-family:var(--font-mono); font-size:0.7rem; color:var(--accent-gold); margin-bottom:4px;">[내 시야 확보 — 미공유]</span>`;
+      badgeHtml = `<span class="clue-badge mine">내가 찾음 · 아직 공유 안 함</span>`;
     } else {
-      badgeHtml = `<span style="display:inline-block; font-family:var(--font-mono); font-size:0.7rem; color:#f87171; margin-bottom:4px;">[${partnerName} 확보 — 비공개]</span>`;
+      badgeHtml = `<span class="clue-badge theirs">${escapeHtml(partnerName)}이(가) 찾음 · 비공개</span>`;
     }
 
     const bodyText = isVisible
@@ -2566,7 +2552,7 @@ function renderDeductionBoard() {
       : `※ ${partnerName}이(가) 발견한 단서다. 직접 대사로 물어보거나 동행자가 단서를 공유해 주어야 상세 내용을 확인할 수 있다.`;
 
     const shareBtnHtml = (isMine && !clue.shared)
-      ? `<div style="margin-top:8px;"><button class="btn-secondary" style="padding:4px 10px; font-size:0.76rem; border-color:var(--accent-gold); color:var(--accent-gold);" onclick="shareClueWithPartner(event, '${clue.id}')">동행자에게 단서 공유하기</button></div>`
+      ? `<div style="margin-top:10px;"><button class="btn-secondary small accent" onclick="shareClueWithPartner(event, '${clue.id}')">동행자에게 공유하기</button></div>`
       : '';
 
     div.innerHTML = `
@@ -2587,7 +2573,7 @@ function renderDeductionBoard() {
   const truthDiv = document.getElementById('solvedTruthsList');
   truthDiv.innerHTML = '';
   Object.values(roomData.solvedTruths || {}).forEach(t => {
-    truthDiv.innerHTML += `<div class="truth-card"><strong>${t.title}</strong><p style="font-size:0.86rem; margin-top:4px; color:var(--accent-parchment);">${t.desc}</p></div>`;
+    truthDiv.innerHTML += `<div class="truth-card"><strong>${t.title}</strong><p>${t.desc}</p></div>`;
   });
 }
 
@@ -2632,6 +2618,23 @@ function renderClimaxStages() {
   if (!roomData.chaseCleared) {
     document.getElementById('chaseStage').style.display = 'block';
     document.getElementById('bombStage').style.display = 'none';
+    const fails = roomData.chaseFails || 0;
+    const badge = document.getElementById('chaseAttemptBadge');
+    if (badge) {
+      badge.innerText = `실패 ${fails} / 3 · 남은 기회 ${Math.max(0, 3 - fails)}번`;
+    }
+    const tensionEl = document.getElementById('chaseTensionScript');
+    if (tensionEl) {
+      if (fails === 1) {
+        tensionEl.style.display = 'block';
+        tensionEl.innerHTML = `<strong>[1차 저지 — 거세지는 압박]</strong> “어딜 기어들어 오려고!” 쇠파이프가 콘크리트 벽을 내리찍으며 불꽃이 튄다. 강도현이 거리를 좁히며 제어실 입구를 완전히 틀어막았다. 등 뒤에서 폭탄 타이머의 초침 소리가 귓전을 때린다— <strong>남은 기회는 단 두 번뿐이다!</strong>`;
+      } else if (fails === 2) {
+        tensionEl.style.display = 'block';
+        tensionEl.innerHTML = `<strong>[2차 저지 — 절체절명의 벼랑 끝]</strong> 거친 숨소리와 함께 쇠파이프가 턱끝을 스치고 지나갔다! 한 발만 더 밀리면 그대로 제압당해 지하실에 갇히고 만다. 붉은 우비 아래 광기 어린 눈동자가 번뜩인다— <strong>이번마저 실패하면 모든 것이 끝난다! (마지막 1회!)</strong>`;
+      } else {
+        tensionEl.style.display = 'none';
+      }
+    }
   } else {
     document.getElementById('chaseStage').style.display = 'none';
     document.getElementById('bombStage').style.display = 'block';
@@ -2644,11 +2647,11 @@ function renderClimaxStages() {
     }
 
     const wires = [
-      { id: 'RED', label: '붉은색 고압 전선 (RED)', color: '#7f1d1d' },
-      { id: 'YELLOW', label: '노란색 경고 전선 (YELLOW)', color: '#854d0e' },
-      { id: 'BLUE', label: '파란색 릴레이 전선 (BLUE)', color: '#1e3a8a' },
-      { id: 'GREEN', label: '초록색 회로 전선 (GREEN)', color: '#14532d' },
-      { id: 'BLACK', label: '검정색 접지 전선 (BLACK)', color: '#18181b' }
+      { id: 'RED', label: '붉은색 고압 전선 (RED)', color: '#b8453a' },
+      { id: 'YELLOW', label: '노란색 경고 전선 (YELLOW)', color: '#c9a33f' },
+      { id: 'BLUE', label: '파란색 릴레이 전선 (BLUE)', color: '#4c76b0' },
+      { id: 'GREEN', label: '초록색 회로 전선 (GREEN)', color: '#4f8a5b' },
+      { id: 'BLACK', label: '검정색 접지 전선 (BLACK)', color: '#9a9a9a' }
     ];
     const cutList = roomData.cutWires || [];
     const container = document.getElementById('wireList');
@@ -2657,9 +2660,9 @@ function renderClimaxStages() {
       const isCut = cutList.includes(w.id);
       const btn = document.createElement('button');
       btn.className = `wire-btn ${isCut ? 'cut' : ''}`;
-      btn.style.backgroundColor = w.color;
+      btn.style.setProperty('--wire', w.color);
       btn.disabled = isCut;
-      btn.innerHTML = `<span>${w.label}</span><span>${isCut ? '[절단 완료]' : '[전선을 끊는다]'}</span>`;
+      btn.innerHTML = `<span>${w.label}</span><span class="act">${isCut ? '절단 완료' : '끊는다'}</span>`;
       btn.onclick = () => cutWire(w.id);
       container.appendChild(btn);
     });
@@ -2682,8 +2685,25 @@ async function resolveChase(statType) {
     }
     await roomRef.update(updates);
   } else {
-    await roomRef.child('timerEndAt').set(roomData.timerEndAt - 15000);
-    pushLog('system', '저지 실패', '강도현의 공격에 가로막혀 시간이 지체되었다! (-15초) 다시 돌파를 시도해야 한다.');
+    const nextFails = (roomData.chaseFails || 0) + 1;
+    if (nextFails >= 3) {
+      pushLog('system', '돌파 완전 실패 (3/3회)', '강도현이 휘두른 쇠파이프에 두 사람 모두 쓰러지고 말았다! 어둠 속에서 차가운 철문이 닫히는 소리가 울려 퍼진다...');
+      await roomRef.update({
+        chaseFails: nextFails,
+        status: 'ended',
+        endingKey: 'BAD_CAPTURED'
+      });
+    } else {
+      await roomRef.update({
+        chaseFails: nextFails,
+        timerEndAt: roomData.timerEndAt - 15000
+      });
+      const failScripts = {
+        1: `캉—! 쇠파이프가 귓가를 스치며 철문을 내리찍었다! 파편이 튀는 충격에 한발 물러서는 사이, 제어실 안쪽에서 기폭 장치의 경고음이 한층 더 빠르게 째깍거리기 시작한다. 강도현이 붉은 우비 자락을 휘날리며 틈을 내주지 않으려 바짝 다가선다! (-15초 / 남은 돌파 기회 2회)`,
+        2: `휘익— 퍽! 휘둘러진 쇠파이프에 어깨를 강타당해 바닥으로 구를 뻔했다! 거친 숨이 턱끝까지 차오르고, 손끝이 떨려 온다. “이걸로 끝입니다, 외지인들.” 강도현이 다시 한번 쇠파이프를 고쳐 쥐며 마지막 일격을 날리려 달려든다— 이제 단 한 번의 실수도 용납되지 않는다! (-15초 / 마지막 기회 1회!)`
+      };
+      pushLog('interrogation', `절체절명의 위기 (${nextFails}/3회 실패)`, failScripts[nextFails] || `강도현의 공격에 가로막혀 시간이 지체되었다! (-15초)`);
+    }
   }
 }
 
@@ -2735,60 +2755,268 @@ function showEndingScreen(endingKey) {
   renderCreditCard(endData);
 }
 
-function renderCreditCard(endData) {
+// 크레딧 카드: 휴대폰 화면에 맞춘 3:4 세로 비율 (1080 × 1440)
+const CARD_W = 1080;
+const CARD_H = 1440;
+
+async function renderCreditCard(endData) {
   const canvas = document.getElementById('creditCardCanvas');
+  canvas.width = CARD_W;
+  canvas.height = CARD_H;
   const ctx = canvas.getContext('2d');
+  const SERIF = '"Noto Serif KR", serif';
+  const SANS = '"Pretendard Variable", Pretendard, sans-serif';
+  const MONO = '"JetBrains Mono", monospace';
+  const C = {
+    bg0: '#070d0c', bg1: '#0a1412', bg2: '#0f1c19',
+    bone: '#cec7b5', boneDim: '#9d978a', murk: '#646f6a',
+    water: '#6c9287', waterHi: '#98b9ae', rust: '#a8231a', rustHi: '#dc3b2b', rustSoft: '#e4897b'
+  };
 
-  const grad = ctx.createLinearGradient(0, 0, 800, 420);
-  grad.addColorStop(0, '#07080a');
-  grad.addColorStop(0.5, '#1c1114');
-  grad.addColorStop(1, '#07080a');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 800, 420);
+  // 웹폰트가 준비된 뒤 그려야 글꼴이 맞게 나온다
+  try {
+    await Promise.all([
+      document.fonts.load(`900 100px ${SERIF}`, endData.title),
+      document.fonts.load(`400 30px ${SERIF}`, '수향리'),
+      document.fonts.load(`400 30px ${SANS}`, '수향리'),
+      document.fonts.load(`400 30px ${MONO}`, 'A1')
+    ]);
+  } catch (e) {}
 
-  ctx.strokeStyle = '#c8a265';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(20, 20, 760, 380);
-  ctx.strokeStyle = 'rgba(200, 162, 101, 0.3)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(26, 26, 748, 368);
+  // 고정 시드 난수 (세션 코드 기반이라 같은 세션은 같은 그림)
+  let seed = 0;
+  for (const ch of String(roomCode || 'SUHYANG')) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 
-  ctx.fillStyle = '#8b949e';
-  ctx.font = '13px monospace';
+  const W = CARD_W, H = CARD_H, M = 84;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.textBaseline = 'alphabetic';
+
+  // 1) 엔딩 제목 크기와 수면 높이를 먼저 정한다
+  const title = endData.title;
+  let fs = 104;
+  ctx.font = `900 ${fs}px ${SERIF}`;
+  while (ctx.measureText(title).width > W - M * 2 - 20 && fs > 50) {
+    fs -= 2;
+    ctx.font = `900 ${fs}px ${SERIF}`;
+  }
+  const baseY = 560;
+  const tw = ctx.measureText(title).width;
+  const capTop = baseY - fs * 0.82;
+  const waterY = Math.round(capTop + fs * 0.62);
+
+  // 2) 숲과 저수지 (시작 화면과 같은 그림, 수면 = 제목의 수몰선)
+  drawForestScene(ctx, W, H, waterY, 'card-' + (roomCode || ''), { u: 1.6, lantern: 0.94 });
+  if (!endData.survived) {
+    const red = ctx.createRadialGradient(W * 0.94, waterY, 0, W * 0.94, waterY, W * 0.7);
+    red.addColorStop(0, 'rgba(170, 30, 20, 0.22)');
+    red.addColorStop(1, 'rgba(170, 30, 20, 0)');
+    ctx.fillStyle = red;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // 3) 글자가 올라갈 물속 영역은 더 어둡게
+  const shade = ctx.createLinearGradient(0, waterY + 120, 0, H);
+  shade.addColorStop(0, 'rgba(3, 5, 4, 0)');
+  shade.addColorStop(0.25, 'rgba(3, 5, 4, 0.7)');
+  shade.addColorStop(1, 'rgba(3, 5, 4, 0.9)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, waterY + 120, W, H - waterY - 120);
+  const top = ctx.createLinearGradient(0, 0, 0, 260);
+  top.addColorStop(0, 'rgba(3, 5, 4, 0.75)');
+  top.addColorStop(1, 'rgba(3, 5, 4, 0)');
+  ctx.fillStyle = top;
+  ctx.fillRect(0, 0, W, 260);
+
+  // 4) 입자(노이즈)
+  for (let i = 0; i < 9000; i++) {
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.12)';
+    ctx.fillRect(rand() * W, rand() * H, 1.6, 1.6);
+  }
+
+  // 5) 가장자리 비네트
+  const vig = ctx.createRadialGradient(W / 2, H * 0.48, W * 0.35, W / 2, H * 0.48, H * 0.78);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(0,0,0,0.65)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
+
+  // 6) 테두리
+  ctx.strokeStyle = 'rgba(152, 185, 174, 0.28)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(40, 40, W - 80, H - 80);
+
+  // 7) 머리글
+  ctx.textAlign = 'left';
+  ctx.fillStyle = C.boneDim;
+  ctx.font = `900 34px ${SERIF}`;
+  drawSpaced(ctx, '수향리', M, 150, 12);
+  ctx.fillStyle = C.murk;
+  ctx.font = `400 24px ${SERIF}`;
+  ctx.fillText('水鄕里 · 수몰선 아래의 묵시', M, 196);
+  ctx.textAlign = 'right';
+  ctx.font = `400 22px ${MONO}`;
+  ctx.fillText(`#${roomCode || '------'}`, W - M, 150);
+  ctx.font = `400 22px ${SANS}`;
+  ctx.fillText(new Date().toLocaleDateString('ko-KR'), W - M, 196);
+
+  // 8) 종결 도장
   ctx.textAlign = 'center';
-  ctx.fillText(`SUHYANGRI ARCHIVE #1996-08 — SESSION #${roomCode}`, 400, 58);
+  ctx.font = `400 24px ${SERIF}`;
+  const stampText = '사건 종결';
+  const sw = ctx.measureText(stampText).width + 48;
+  ctx.fillStyle = 'rgba(3, 5, 4, 0.6)';
+  ctx.fillRect(W / 2 - sw / 2, 330, sw, 50);
+  ctx.strokeStyle = 'rgba(168, 35, 26, 0.8)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(W / 2 - sw / 2, 330, sw, 50);
+  ctx.fillStyle = C.rustSoft;
+  ctx.fillText(stampText, W / 2, 364);
 
-  ctx.fillStyle = '#dc2626';
-  ctx.font = 'bold 34px serif';
-  ctx.fillText(endData.title, 400, 125);
+  // 9) 엔딩 제목: 아래 절반이 수면에 잠긴다
+  ctx.font = `900 ${fs}px ${SERIF}`;
+  ctx.textAlign = 'center';
 
-  ctx.fillStyle = '#e5dcc5';
-  ctx.font = '18px serif';
-  ctx.fillText(endData.sub, 400, 162);
-
-  ctx.strokeStyle = 'rgba(200, 162, 101, 0.35)';
+  // 수면 위: 선명하게
+  ctx.save();
   ctx.beginPath();
-  ctx.moveTo(120, 190);
-  ctx.lineTo(680, 190);
+  ctx.rect(0, 0, W, waterY);
+  ctx.clip();
+  ctx.fillStyle = C.bone;
+  ctx.fillText(title, W / 2, baseY);
+  ctx.restore();
+
+  // 수면 아래: 가로로 잘게 일렁이며 흐려진다
+  const sliceH = 3;
+  for (let y = waterY; y < baseY + fs * 0.35; y += sliceH) {
+    const depth = (y - waterY) / (fs * 0.6);
+    const dx = Math.sin(y * 0.19) * (2 + depth * 5);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, y, W, sliceH);
+    ctx.clip();
+    ctx.globalAlpha = Math.max(0.12, 0.62 - depth * 0.45);
+    ctx.fillStyle = C.waterHi;
+    ctx.fillText(title, W / 2 + dx, baseY);
+    ctx.restore();
+  }
+  const water = ctx.createLinearGradient(0, waterY, 0, baseY + fs * 0.45);
+  water.addColorStop(0, 'rgba(30, 50, 44, 0.30)');
+  water.addColorStop(1, 'rgba(6, 10, 9, 0.0)');
+  ctx.fillStyle = water;
+  ctx.fillRect(41, waterY, W - 82, baseY + fs * 0.45 - waterY);
+
+  // 수몰선
+  ctx.strokeStyle = 'rgba(152, 185, 174, 0.6)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(41, waterY + 0.5);
+  ctx.lineTo(W - 41, waterY + 0.5);
   ctx.stroke();
+  ctx.textAlign = 'right';
+  ctx.fillStyle = C.water;
+  ctx.font = `400 20px ${SERIF}`;
+  ctx.fillText('― 수몰선', W - M, baseY + fs * 0.45 + 6);
 
-  ctx.fillStyle = '#c8a265';
-  ctx.font = 'bold 21px serif';
-  ctx.fillText(`${roomData.pc1.name}   &   ${roomData.pc2.name}`, 400, 232);
+  // 10) 부제
+  ctx.textAlign = 'center';
+  ctx.fillStyle = C.water;
+  ctx.font = `400 30px ${SERIF}`;
+  wrapText(ctx, endData.sub, W / 2, 700, W - M * 2, 46, 2);
 
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = '15px sans-serif';
-  ctx.fillText(`관계: ${roomData.relation}  |  생존 여부: ${endData.survived ? '생존 (SURVIVED)' : '실종/사망 (LOST)'}`, 400, 265);
+  // 11) 인물
+  ctx.fillStyle = C.murk;
+  ctx.font = `400 22px ${SANS}`;
+  ctx.fillText('이 밤을 함께 건넌 두 사람', W / 2, 838);
+  ctx.font = `700 52px ${SERIF}`;
+  const n1 = roomData.pc1.name, n2 = roomData.pc2.name;
+  const amp = '  &  ';
+  ctx.font = `700 52px ${SERIF}`;
+  let nameFs = 52;
+  while (ctx.measureText(n1 + amp + n2).width > W - M * 2 && nameFs > 30) {
+    nameFs -= 2;
+    ctx.font = `700 ${nameFs}px ${SERIF}`;
+  }
+  const w1 = ctx.measureText(n1).width, wa = ctx.measureText(amp).width, w2 = ctx.measureText(n2).width;
+  let nx = W / 2 - (w1 + wa + w2) / 2;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#8eaab6'; ctx.fillText(n1, nx, 912); nx += w1;
+  ctx.fillStyle = C.murk;    ctx.fillText(amp, nx, 912); nx += wa;
+  ctx.fillStyle = '#c99aa0'; ctx.fillText(n2, nx, 912);
 
-  const today = new Date().toLocaleDateString('ko-KR');
+  ctx.textAlign = 'center';
+  ctx.fillStyle = C.boneDim;
+  ctx.font = `400 28px ${SERIF}`;
+  wrapText(ctx, roomData.relation || '', W / 2, 970, W - M * 2, 40, 2);
+
+  // 12) 기록 행: 생존 여부 / 밝혀낸 진실
+  const rowY = 1080;
+  ctx.strokeStyle = 'rgba(152, 185, 174, 0.16)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(M, rowY); ctx.lineTo(W - M, rowY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(M, rowY + 150); ctx.lineTo(W - M, rowY + 150); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W / 2, rowY + 24); ctx.lineTo(W / 2, rowY + 126); ctx.stroke();
+
+  const colL = M + (W / 2 - M) / 2, colR = W / 2 + (W / 2 - M) / 2;
+  ctx.fillStyle = C.murk;
+  ctx.font = `400 22px ${SANS}`;
+  ctx.fillText('생존 여부', colL, rowY + 52);
+  ctx.fillText('밝혀낸 진실', colR, rowY + 52);
+
+  ctx.font = `700 36px ${SERIF}`;
+  ctx.fillStyle = endData.survived ? C.waterHi : C.rustHi;
+  ctx.fillText(endData.survived ? '생존' : '실종', colL, rowY + 108);
+
   const truthCnt = Object.keys(roomData.solvedTruths || {}).length;
-  ctx.fillStyle = '#8b949e';
-  ctx.font = '13px monospace';
-  ctx.fillText(`TRUTHS UNCOVERED: ${truthCnt} / 8   |   DATE: ${today}`, 400, 296);
+  const dot = 14, gap = 12, total = 8;
+  const dotsW = total * dot + (total - 1) * gap;
+  const dx0 = colR - dotsW / 2;
+  for (let i = 0; i < total; i++) {
+    const cx = dx0 + i * (dot + gap) + dot / 2;
+    ctx.beginPath();
+    ctx.arc(cx, rowY + 84, dot / 2, 0, Math.PI * 2);
+    if (i < truthCnt) { ctx.fillStyle = C.waterHi; ctx.fill(); }
+    else { ctx.strokeStyle = 'rgba(152, 185, 174, 0.35)'; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+  ctx.fillStyle = C.bone;
+  ctx.font = `400 24px ${MONO}`;
+  ctx.fillText(`${truthCnt} / 8`, colR, rowY + 126);
 
-  ctx.fillStyle = '#fca5a5';
-  ctx.font = 'italic 14px serif';
-  ctx.fillText(`"${endData.stamp}"`, 400, 355);
+  // 13) 맺음말
+  ctx.fillStyle = endData.survived ? C.boneDim : C.rustSoft;
+  ctx.font = `400 26px ${SERIF}`;
+  wrapText(ctx, endData.stamp, W / 2, 1300, W - M * 2 - 40, 42, 3);
+}
+
+function drawSpaced(ctx, text, x, y, spacing) {
+  let cx = x;
+  for (const ch of text) {
+    ctx.fillText(ch, cx, y);
+    cx += ctx.measureText(ch).width + spacing;
+  }
+}
+
+// 한국어 줄바꿈: 어절 단위로 끊고, 한 어절이 너무 길면 글자 단위로 끊는다
+function wrapText(ctx, text, x, y, maxW, lineH, maxLines) {
+  const words = String(text).split(/\s+/);
+  const lines = [];
+  let line = '';
+  for (const w of words) {
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width <= maxW) { line = test; continue; }
+    if (line) lines.push(line);
+    if (ctx.measureText(w).width <= maxW) { line = w; continue; }
+    line = '';
+    for (const ch of w) {
+      if (ctx.measureText(line + ch).width > maxW) { lines.push(line); line = ch; }
+      else line += ch;
+    }
+  }
+  if (line) lines.push(line);
+  const shown = lines.slice(0, maxLines);
+  if (lines.length > maxLines) shown[maxLines - 1] = shown[maxLines - 1].replace(/.$/, '…');
+  shown.forEach((l, i) => ctx.fillText(l, x, y + i * lineH));
+  return shown.length;
 }
 
 function downloadCreditCard() {
@@ -2856,6 +3084,349 @@ function downloadHtmlLog() {
   link.download = `수향리_현장녹취록_${roomData.pc1.name}_${roomData.pc2.name}.html`;
   link.click();
 }
+// ================= 11. 모바일 UI 보조 (메뉴 / 하단 탭 / 녹취록 스크롤 / 입력 모드) =================
+let unreadCount = 0;
+let lastSeenStatus = null;
+let logsAttachedAt = Date.now();
+
+function escapeHtml(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function isMobileLayout() { return window.matchMedia('(max-width: 900px)').matches; }
+
+function toggleMenu(e) {
+  if (e) e.stopPropagation();
+  const panel = document.getElementById('menuPanel');
+  const open = !panel.classList.contains('open');
+  panel.classList.toggle('open', open);
+  document.getElementById('menuBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function closeMenu() {
+  const panel = document.getElementById('menuPanel');
+  if (!panel) return;
+  panel.classList.remove('open');
+  document.getElementById('menuBtn').setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('click', closeMenu);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+
+function setMobilePane(pane) {
+  const layout = document.getElementById('gameLayout');
+  if (!layout) return;
+  layout.dataset.pane = pane;
+  document.querySelectorAll('.pane-tabs button').forEach(b => b.classList.toggle('on', b.dataset.pane === pane));
+  if (pane === 'log') {
+    unreadCount = 0;
+    updateUnreadBadge();
+    scrollChatToBottom(false);
+  }
+}
+
+function updateUnreadBadge() {
+  const el = document.getElementById('unreadBadge');
+  if (!el) return;
+  el.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+  el.classList.toggle('show', unreadCount > 0);
+}
+
+function noteIncomingLog() {
+  if (Date.now() - logsAttachedAt < 1500) return; // 처음 불러오는 과거 기록은 세지 않음
+  const layout = document.getElementById('gameLayout');
+  if (isMobileLayout() && layout && layout.dataset.pane !== 'log') {
+    unreadCount++;
+    updateUnreadBadge();
+  }
+}
+
+function handleStageChangeForMobile(status) {
+  if (status === lastSeenStatus) return;
+  const first = lastSeenStatus === null;
+  lastSeenStatus = status;
+  if (!first && isMobileLayout()) {
+    setMobilePane('stage');
+    document.querySelectorAll('#gameScreen .panel-content').forEach(el => { el.scrollTop = 0; });
+  }
+}
+
+function isChatNearBottom() {
+  const log = document.getElementById('chatLog');
+  if (!log) return true;
+  return log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+}
+function scrollChatToBottom(smooth) {
+  const log = document.getElementById('chatLog');
+  if (!log) return;
+  log.scrollTo({ top: log.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+  document.getElementById('jumpLatestBtn').classList.remove('show');
+}
+document.getElementById('chatLog').addEventListener('scroll', () => {
+  if (isChatNearBottom()) document.getElementById('jumpLatestBtn').classList.remove('show');
+}, { passive: true });
+
+function setMsgMode(mode) {
+  document.getElementById('msgTypeSelect').value = mode;
+  document.querySelectorAll('.mode-toggle button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  document.getElementById('chatInput').placeholder = mode === 'narration' ? '행동을 묘사한다' : '대사를 입력한다';
+}
+
+async function copyRoomCode(btn) {
+  const code = document.getElementById('lobbyRoomCodeText').innerText.trim();
+  try {
+    await navigator.clipboard.writeText(code);
+    const prev = btn.innerText;
+    btn.innerText = '복사됨';
+    setTimeout(() => { btn.innerText = prev; }, 1400);
+  } catch (e) {
+    prompt('아래 코드를 복사하세요', code);
+  }
+}
+
+// 헤더 높이와 실제 보이는 화면 높이(키보드 포함)를 CSS 변수로 반영
+(function setupViewportVars() {
+  const root = document.documentElement;
+  const header = document.getElementById('topbar');
+  const applyHeader = () => root.style.setProperty('--header-h', header.offsetHeight + 'px');
+  const applyViewport = () => {
+    const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    root.style.setProperty('--app-h', h + 'px');
+    if (document.body.classList.contains('typing')) window.scrollTo(0, 0);
+  };
+  applyHeader(); applyViewport();
+  if (window.ResizeObserver) new ResizeObserver(applyHeader).observe(header);
+  window.addEventListener('resize', () => { applyHeader(); applyViewport(); });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', applyViewport);
+    window.visualViewport.addEventListener('scroll', applyViewport);
+  }
+  const input = document.getElementById('chatInput');
+  input.addEventListener('focus', () => { document.body.classList.add('typing'); setTimeout(() => scrollChatToBottom(false), 250); });
+  input.addEventListener('blur', () => { document.body.classList.remove('typing'); });
+})();
+// ================= 12. 숲과 물가 배경 그래픽 (캔버스로 한 번만 그림) =================
+function makeSeededRand(seedStr) {
+  let s = 2166136261;
+  for (const ch of String(seedStr)) { s ^= ch.charCodeAt(0); s = Math.imul(s, 16777619) >>> 0; }
+  return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+function makeNoise1D(rand, size = 256) {
+  const t = Array.from({ length: size }, () => rand());
+  const smooth = (x) => {
+    const i = Math.floor(x), f = x - i;
+    const a = t[((i % size) + size) % size], b = t[(((i + 1) % size) + size) % size];
+    const u = (1 - Math.cos(f * Math.PI)) / 2;
+    return a * (1 - u) + b * u;
+  };
+  return (x) => smooth(x) * 0.6 + smooth(x * 2.3 + 17) * 0.28 + smooth(x * 5.1 + 41) * 0.12;
+}
+
+// 들쭉날쭉한 숲의 윤곽선 (침엽수 끝을 날카로운 봉우리로)
+function drawTreeline(ctx, W, hy, rand, o) {
+  const noise = makeNoise1D(rand);
+  const step = Math.max(1, Math.round(o.u * 2));
+  const n = Math.ceil(W / step) + 1;
+  const h = new Float32Array(n);
+  for (let i = 0; i < n; i++) h[i] = o.base + noise(i * step * o.freq) * o.amp;
+  const count = Math.round(W / o.spacing);
+  for (let k = 0; k < count; k++) {
+    const x0 = rand() * W;
+    const sh = o.spike * (0.45 + rand() * 0.75);
+    const hw = sh * (0.2 + rand() * 0.12);
+    const ground = o.base + noise(x0 * o.freq) * o.amp * 0.7;
+    const i0 = Math.max(0, Math.floor((x0 - hw) / step)), i1 = Math.min(n - 1, Math.ceil((x0 + hw) / step));
+    for (let i = i0; i <= i1; i++) {
+      const t = 1 - Math.abs(i * step - x0) / hw;
+      const v = ground + sh * Math.pow(Math.max(0, t), 1.35) * (0.85 + rand() * 0.3);
+      if (v > h[i]) h[i] = v;
+    }
+  }
+  ctx.beginPath();
+  ctx.moveTo(0, hy + 1);
+  for (let i = 0; i < n; i++) ctx.lineTo(i * step, hy - h[i] - (rand() - 0.5) * o.u * 3);
+  ctx.lineTo(W, hy + 1);
+  ctx.closePath();
+  ctx.fillStyle = o.color;
+  ctx.fill();
+  return h;
+}
+
+function drawBranch(ctx, rand, x, y, ang, len, w, depth, u) {
+  const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+  const mx = (x + x2) / 2 + (rand() - 0.5) * len * 0.25, my = (y + y2) / 2 + (rand() - 0.5) * len * 0.25;
+  ctx.lineWidth = Math.max(0.6 * u, w);
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
+  if (depth <= 0) {
+    ctx.beginPath(); ctx.arc(x2, y2, Math.max(1.2 * u, w * 1.4), 0, Math.PI * 2); ctx.fill();
+    return;
+  }
+  const kids = 2 + (rand() > 0.6 ? 1 : 0);
+  for (let k = 0; k < kids; k++) {
+    drawBranch(ctx, rand, x2, y2, ang + (rand() - 0.5) * 1.3, len * (0.58 + rand() * 0.2), w * 0.62, depth - 1, u);
+  }
+}
+
+/**
+ * 안개 낀 숲과 저수지. hy = 수면(수평선) 높이.
+ * opts.u = 선 굵기 단위(픽셀 밀도), opts.lantern = 붉은 등불 x 비율
+ */
+function drawForestScene(ctx, W, H, hy, seedStr, opts = {}) {
+  const u = opts.u || 1;
+  const rand = makeSeededRand(seedStr);
+  const sky = hy;
+
+  // 하늘: 위는 먹빛, 수평선 쪽은 탁한 옥빛 안개
+  const g = ctx.createLinearGradient(0, 0, 0, hy);
+  g.addColorStop(0, '#030504');
+  g.addColorStop(0.55, '#060b09');
+  g.addColorStop(1, '#122019');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, hy);
+  const mist = ctx.createRadialGradient(W * 0.42, hy, 0, W * 0.42, hy, Math.max(W, sky) * 0.7);
+  mist.addColorStop(0, 'rgba(70, 108, 95, 0.22)');
+  mist.addColorStop(1, 'rgba(78, 118, 104, 0)');
+  ctx.fillStyle = mist;
+  ctx.fillRect(0, 0, W, hy);
+
+  // 먼 숲
+  ctx.save();
+  ctx.filter = `blur(${2.2 * u}px)`;
+  drawTreeline(ctx, W, hy, rand, { u, base: sky * 0.09, amp: sky * 0.09, freq: 0.004 / u, spacing: 5 * u, spike: sky * 0.13, color: '#15241f' });
+  ctx.restore();
+  const fogBand = ctx.createLinearGradient(0, hy - sky * 0.3, 0, hy);
+  fogBand.addColorStop(0, 'rgba(46, 74, 65, 0)');
+  fogBand.addColorStop(1, 'rgba(40, 64, 56, 0.5)');
+  ctx.fillStyle = fogBand;
+  ctx.fillRect(0, hy - sky * 0.3, W, sky * 0.3);
+
+  // 붉은 등불 (건너편 물가)
+  const lx = W * (opts.lantern || 0.7), ly = hy - sky * 0.045;
+  const glow = ctx.createRadialGradient(lx, ly, 0, lx, ly, Math.max(40 * u, W * 0.09));
+  glow.addColorStop(0, 'rgba(230, 60, 40, 0.55)');
+  glow.addColorStop(0.35, 'rgba(190, 35, 25, 0.18)');
+  glow.addColorStop(1, 'rgba(190, 35, 25, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, hy + sky * 0.2);
+
+  // 가까운 숲
+  ctx.save();
+  ctx.filter = `blur(${0.8 * u}px)`;
+  drawTreeline(ctx, W, hy, rand, { u, base: sky * 0.03, amp: sky * 0.06, freq: 0.006 / u, spacing: 9 * u, spike: sky * 0.2, color: '#0a1310' });
+  ctx.restore();
+  ctx.fillStyle = '#ff7a5c';
+  ctx.beginPath(); ctx.arc(lx, ly, 2.2 * u, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 110, 80, 0.35)';
+  ctx.beginPath(); ctx.arc(lx, ly, 5 * u, 0, Math.PI * 2); ctx.fill();
+
+  // 물가에 낮게 깔린 안개
+  const low = ctx.createLinearGradient(0, hy - sky * 0.08, 0, hy);
+  low.addColorStop(0, 'rgba(40, 64, 56, 0)');
+  low.addColorStop(1, 'rgba(36, 58, 51, 0.45)');
+  ctx.fillStyle = low;
+  ctx.fillRect(0, hy - sky * 0.08, W, sky * 0.08);
+
+  // 양옆에서 들어오는 앙상한 가지 (액자처럼)
+  ctx.strokeStyle = '#020302'; ctx.fillStyle = '#020302'; ctx.lineCap = 'round';
+  const L = Math.min(W, sky) * 0.32;
+  drawBranch(ctx, rand, -W * 0.02, sky * 0.12, -0.15 + rand() * 0.2, L, 6 * u, 4, u);
+  drawBranch(ctx, rand, W * 1.02, sky * 0.42, Math.PI + 0.35, L * 0.9, 5 * u, 4, u);
+
+  // 수면: 위 풍경을 뒤집어 일렁이게 비춘다
+  ctx.fillStyle = '#040706';
+  ctx.fillRect(0, hy, W, H - hy);
+  const src = document.createElement('canvas');
+  src.width = W; src.height = Math.ceil(hy);
+  src.getContext('2d').drawImage(ctx.canvas, 0, 0, W, Math.ceil(hy), 0, 0, W, Math.ceil(hy));
+  const row = Math.max(1, Math.round(2 * u));
+  const depthMax = Math.max(1, H - hy);
+  for (let y = Math.floor(hy); y < H; y += row) {
+    const d = y - hy;
+    const sy = hy - d * 1.15;
+    if (sy < 0) break;
+    const off = Math.sin(d * 0.09 / u + 1.7) * (1 + d * 0.025) * u + Math.sin(d * 0.31 / u) * 0.8 * u;
+    ctx.globalAlpha = Math.max(0, 0.6 - (d / depthMax) * 0.9);
+    ctx.drawImage(src, 0, sy, W, row, off, y, W, row);
+  }
+  ctx.globalAlpha = 1;
+
+  // 수면에 길게 번진 등불 빛
+  for (let y = hy + 3 * u; y < hy + depthMax * 0.45; y += 3 * u) {
+    const t = (y - hy) / (depthMax * 0.45);
+    const wv = (4 + t * 10) * u * (0.6 + rand() * 0.8);
+    ctx.fillStyle = `rgba(220, 55, 38, ${0.28 * (1 - t) * (0.5 + rand() * 0.5)})`;
+    ctx.fillRect(lx - wv / 2 + Math.sin(y * 0.2 / u) * 3 * u, y, wv, 1.6 * u);
+  }
+
+  // 잔물결 빛
+  ctx.fillStyle = 'rgba(120, 165, 150, 0.08)';
+  for (let k = 0; k < 60; k++) {
+    const y = hy + Math.pow(rand(), 1.6) * depthMax * 0.6;
+    ctx.fillRect(rand() * W, y, (20 + rand() * 120) * u, Math.max(1, 0.8 * u));
+  }
+  // 수면선
+  ctx.fillStyle = 'rgba(152, 185, 174, 0.35)';
+  ctx.fillRect(0, hy, W, Math.max(1, u));
+
+  // 물속으로 갈수록 어둡게
+  const deep = ctx.createLinearGradient(0, hy, 0, H);
+  deep.addColorStop(0, 'rgba(4, 7, 6, 0)');
+  deep.addColorStop(0.6, 'rgba(4, 7, 6, 0.75)');
+  deep.addColorStop(1, 'rgba(4, 7, 6, 0.95)');
+  ctx.fillStyle = deep;
+  ctx.fillRect(0, hy, W, H - hy);
+
+  // 전체 명도를 한 번 더 낮춘다
+  ctx.fillStyle = 'rgba(2, 4, 3, 0.18)';
+  ctx.fillRect(0, 0, W, H);
+
+  // 물가의 갈대
+  ctx.strokeStyle = '#020302';
+  for (const side of [0, 1]) {
+    for (let k = 0; k < 12; k++) {
+      const bx = side ? W - rand() * W * 0.12 : rand() * W * 0.12;
+      const top = H - depthMax * (0.25 + rand() * 0.35);
+      ctx.lineWidth = (0.8 + rand() * 1.4) * u;
+      ctx.beginPath();
+      ctx.moveTo(bx, H);
+      ctx.quadraticCurveTo(bx + (side ? -1 : 1) * 10 * u, (top + H) / 2, bx + (side ? -1 : 1) * (20 + rand() * 50) * u, top);
+      ctx.stroke();
+    }
+  }
+}
+
+// 시작 화면 배경: 제목의 수몰선과 수면 높이를 맞춘다
+let heroSceneKey = '';
+function renderHeroScene(force) {
+  const canvas = document.getElementById('sceneCanvas');
+  const screen = document.getElementById('connectScreen');
+  if (!canvas || !screen.classList.contains('active')) return;
+  const mainEl = document.querySelector('main');
+  const title = document.querySelector('.hero-title');
+  const hero = document.querySelector('.hero');
+  const mr = mainEl.getBoundingClientRect(), tr = title.getBoundingClientRect(), hr = hero.getBoundingClientRect();
+  const hyCss = Math.round(tr.top - mr.top + tr.height * 0.57);
+  const hCss = Math.round(hr.bottom - mr.top + 80);
+  const wCss = document.documentElement.clientWidth;
+  const key = `${wCss}x${hCss}@${hyCss}`;
+  if (!force && key === heroSceneKey) return;
+  heroSceneKey = key;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.style.height = hCss + 'px';
+  canvas.width = Math.round(wCss * dpr);
+  canvas.height = Math.round(hCss * dpr);
+  const ctx = canvas.getContext('2d');
+  drawForestScene(ctx, canvas.width, canvas.height, hyCss * dpr, 'suhyangri-hero', { u: dpr, lantern: wCss < 600 ? 0.88 : 0.76 });
+}
+(function setupHeroScene() {
+  let t = null;
+  const later = () => { clearTimeout(t); t = setTimeout(() => renderHeroScene(false), 160); };
+  window.addEventListener('resize', later);
+  window.addEventListener('load', () => renderHeroScene(true));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => renderHeroScene(false));
+  requestAnimationFrame(() => renderHeroScene(true));
+})();
 </script>
 </body>
 </html>
