@@ -125,6 +125,30 @@
     .screen { animation: none !important; }
   }
 
+  /* ---------- 장면 전환 컷씬: 수평선 위로 장면 이름이 떠오른다 ---------- */
+  .cutscene {
+    position: fixed; inset: 0; z-index: 300;
+    background: #030504; overflow: hidden;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity 0.7s ease, visibility 0s linear 0.7s;
+  }
+  .cutscene.show { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.6s ease, visibility 0s; }
+  .cutscene canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform: scale(1.05); transition: transform 4s cubic-bezier(.2,.6,.2,1); }
+  .cutscene.show canvas { transform: scale(1); }
+  .cs-text { position: absolute; left: 0; right: 0; bottom: calc(15% + var(--safe-b)); text-align: center; padding: 0 20px; opacity: 0; transform: translateY(8px); }
+  .cutscene.show .cs-text { opacity: 1; transform: none; transition: opacity 1s ease 0.7s, transform 1.2s ease 0.7s; }
+  .cs-text::before { content: ""; display: block; width: 36px; height: 1px; margin: 0 auto 18px; background: rgba(206, 199, 181, 0.45); }
+  .cutscene.blood .cs-text::before { background: rgba(228, 137, 123, 0.6); }
+  .cs-kicker { display: block; font-family: var(--font-serif); font-size: 0.92rem; letter-spacing: 0.32em; color: var(--bone-dim); margin-bottom: 16px; text-shadow: 0 1px 12px rgba(0,0,0,0.9); word-break: keep-all; }
+  .cs-title { display: inline-block; font-family: var(--font-serif); font-weight: 900; color: var(--bone); line-height: 1.2; text-shadow: 0 2px 24px rgba(0,0,0,0.9); word-break: keep-all; font-size: var(--cs-fs, clamp(2.2rem, 10vw, 4rem)); letter-spacing: var(--cs-ls, 0.22em); margin-right: calc(var(--cs-ls, 0.22em) * -1); }
+  .cutscene.blood .cs-kicker { color: var(--rust-soft); }
+  .cs-skip { position: absolute; left: 0; right: 0; bottom: calc(22px + var(--safe-b)); text-align: center; font-size: 0.76rem; color: var(--murk); opacity: 0; }
+  .cutscene.show .cs-skip { opacity: 0.8; transition: opacity 0.8s ease 1.8s; }
+  @media (prefers-reduced-motion: reduce) {
+    .cutscene canvas, .cutscene.show canvas { transform: none; transition: none; }
+    .cutscene.show .cs-text { transition: opacity 0.3s ease; }
+  }
+
   /* ---------- 상단 바 ---------- */
   header.topbar {
     position: sticky; top: 0; z-index: 50;
@@ -709,6 +733,15 @@
 </style>
 </head>
 <body>
+
+<div class="cutscene" id="cutscene" aria-hidden="true" onclick="hideCutscene()">
+  <canvas id="cutsceneCanvas"></canvas>
+  <div class="cs-text" id="csText">
+    <span class="cs-kicker" id="csKicker"></span>
+    <h2 class="cs-title" id="csTitle"></h2>
+  </div>
+  <div class="cs-skip">화면을 누르면 넘어간다</div>
+</div>
 
 <div class="atmo" aria-hidden="true">
   <div class="fog f1"></div>
@@ -1851,6 +1884,8 @@ function resetClientToConnectScreen(noticeMessage) {
   document.body.classList.remove('urgent-mode');
   closeMenu();
   lastSeenStatus = null;
+  lastSceneKey = null;
+  hideCutscene(true);
   unreadCount = 0; updateUnreadBadge();
   ['lobbyScreen', 'gameScreen', 'endingScreen'].forEach(id => {
     const el = document.getElementById(id);
@@ -2140,6 +2175,7 @@ function attachRealtimeListeners() {
     const activeStatuses = ['prologue1', 'prologue2', 'day1', 'night_interlude', 'day2', 'interrogate', 'deduction', 'climax', 'deal'];
     if (roomData.status === 'lobby') {
       playBgmTrack(1);
+      lastSceneKey = 'lobby'; // 대기실에서 시작하면 서막 컷씬이 재생된다
       updateLobbyUI();
     } else if (activeStatuses.includes(roomData.status)) {
       document.getElementById('connectScreen').classList.remove('active');
@@ -2536,6 +2572,7 @@ function getPartnerLocAttempts(locKey) {
 
 function updateGameUI() {
   const st = roomData.status;
+  maybePlaySceneCutscene();
   const activeLocKey = roomData.currentLoc || 'DOCK';
   const myUsed = getMyLocAttempts(activeLocKey);
   const myRemain = Math.max(0, 2 - myUsed);
@@ -3378,6 +3415,8 @@ function showEndingScreen(endingKey) {
   document.body.classList.remove('urgent-mode');
 
   const endData = ENDINGS[endingKey];
+  playCutscene({ kicker: '사건 종결', title: endData.title, motif: endData.survived ? 'endCalm' : 'endSink', seed: 'end-' + endingKey });
+  lastSceneKey = 'ended';
   const floodOpen = roomData.floodCause === 'trap'
     ? '툭—.\n가벼운 절단음 뒤로, 타이머의 숫자가 한꺼번에 [ 00 : 00 ]으로 곤두박질쳤다. 함정 회로였다.'
     : '삐— 삐— 삐—!\n경고음이 찢어질 듯 울리는 순간, 타이머의 숫자가 [ 00 : 00 ]을 찍었다.';
@@ -3975,6 +4014,455 @@ async function copyRoomCode(btn) {
   input.addEventListener('focus', () => { document.body.classList.add('typing'); setTimeout(() => scrollChatToBottom(false), 250); });
   input.addEventListener('blur', () => { document.body.classList.remove('typing'); });
 })();
+
+// ================= 13-1. 장면별 상징 그림 (단순한 실루엣 + 빛 한 점) =================
+function csBg(ctx, W, H, stops) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  stops.forEach(([o, c]) => g.addColorStop(o, c));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function csGlow(ctx, x, y, r, color, alpha) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, color.replace('A', alpha));
+  g.addColorStop(1, color.replace('A', 0));
+  ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+}
+function csRain(ctx, W, H, u, rand, n, alpha) {
+  ctx.strokeStyle = `rgba(200, 220, 215, ${alpha})`;
+  ctx.lineWidth = 1 * u;
+  for (let i = 0; i < n; i++) {
+    const x = rand() * W * 1.2 - W * 0.1, y = rand() * H, l = (30 + rand() * 70) * u;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - l * 0.22, y + l); ctx.stroke();
+  }
+}
+function csRipples(ctx, W, y0, y1, u, rand, n, color) {
+  ctx.fillStyle = color;
+  for (let k = 0; k < n; k++) {
+    const t = Math.pow(rand(), 1.4);
+    const y = y0 + t * (y1 - y0);
+    const w = (30 + rand() * 160) * u * (0.4 + t);
+    ctx.fillRect(rand() * W - w / 2, y, w, Math.max(1, (0.8 + t) * u));
+  }
+}
+function csVignette(ctx, W, H, cy) {
+  const v = ctx.createRadialGradient(W / 2, cy, Math.min(W, H) * 0.2, W / 2, cy, Math.max(W, H) * 0.78);
+  v.addColorStop(0, 'rgba(0,0,0,0)');
+  v.addColorStop(1, 'rgba(0,0,0,0.78)');
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
+function csGrain(ctx, W, H, u, rand) {
+  for (let i = 0; i < 2500; i++) {
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.18)';
+    ctx.fillRect(rand() * W, rand() * H, 1.4 * u, 1.4 * u);
+  }
+}
+
+const CUT_MOTIFS = {
+  // 서막 I: 끊어진 외다리
+  bridge(ctx, W, H, u, rand) {
+    const hy = H * 0.5, S = Math.min(W, H * 0.8);
+    csBg(ctx, W, H, [[0, '#030504'], [0.48, '#0c1714'], [0.5, '#0a1311'], [1, '#020403']]);
+    csGlow(ctx, W / 2, hy, S * 0.7, 'rgba(80,120,108,A)', 0.18);
+    csRipples(ctx, W, hy, H, u, rand, 70, 'rgba(120,165,150,0.07)');
+    const gapL = W / 2 - S * 0.06, gapR = W / 2 + S * 0.1, dy = hy - S * 0.12, th = S * 0.035;
+    ctx.fillStyle = '#010202';
+    // 왼쪽 다리: 끝이 꺾여 물로 처진다
+    ctx.beginPath(); ctx.moveTo(-10, dy); ctx.lineTo(gapL - S * 0.06, dy); ctx.lineTo(gapL, dy + S * 0.05);
+    ctx.lineTo(gapL - S * 0.015, dy + S * 0.05 + th); ctx.lineTo(gapL - S * 0.07, dy + th); ctx.lineTo(-10, dy + th); ctx.fill();
+    // 오른쪽 다리: 들쭉날쭉한 끊김
+    ctx.beginPath(); ctx.moveTo(W + 10, dy); ctx.lineTo(gapR + S * 0.03, dy); ctx.lineTo(gapR, dy + th * 0.3);
+    ctx.lineTo(gapR + S * 0.02, dy + th * 0.6); ctx.lineTo(gapR + S * 0.005, dy + th); ctx.lineTo(W + 10, dy + th); ctx.fill();
+    // 교각
+    [W * 0.12, gapL - S * 0.12, gapR + S * 0.1, W * 0.9].forEach(x => ctx.fillRect(x, dy + th, S * 0.025, hy - dy - th + S * 0.01));
+    // 수면 반사
+    ctx.globalAlpha = 0.25; ctx.fillRect(0, hy + (hy - dy - th) * 0.6, gapL - S * 0.07, th * 0.6); ctx.fillRect(gapR, hy + (hy - dy - th) * 0.6, W, th * 0.6); ctx.globalAlpha = 1;
+    csRain(ctx, W, H, u, rand, 220, 0.07);
+  },
+  // 서막 II: 창밖의 붉은 저수지
+  window(ctx, W, H, u, rand) {
+    const S = Math.min(W * 0.62, H * 0.42);
+    const cx = W / 2, top = H * 0.16, w = S, h = S * 1.35;
+    csBg(ctx, W, H, [[0, '#030303'], [1, '#060807']]);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cx - w / 2, top + w / 2); ctx.arc(cx, top + w / 2, w / 2, Math.PI, 0); ctx.lineTo(cx + w / 2, top + h); ctx.lineTo(cx - w / 2, top + h); ctx.closePath();
+    ctx.clip();
+    const wy = top + h * 0.58;
+    csBg(ctx, W, wy, [[0, '#06100d'], [1, '#203a33']]);
+    const g = ctx.createLinearGradient(0, wy, 0, top + h);
+    g.addColorStop(0, '#7a1610'); g.addColorStop(1, '#2a0504');
+    ctx.fillStyle = g; ctx.fillRect(cx - w, wy, w * 2, h);
+    csRipples(ctx, W, wy, top + h, u, rand, 50, 'rgba(240,120,100,0.12)');
+    csRain(ctx, W, H, u, rand, 60, 0.08);
+    ctx.restore();
+    // 창틀과 십자 창살
+    ctx.strokeStyle = '#010101'; ctx.lineWidth = 10 * u;
+    ctx.beginPath(); ctx.moveTo(cx - w / 2, top + w / 2); ctx.arc(cx, top + w / 2, w / 2, Math.PI, 0); ctx.lineTo(cx + w / 2, top + h); ctx.lineTo(cx - w / 2, top + h); ctx.closePath(); ctx.stroke();
+    ctx.lineWidth = 5 * u;
+    ctx.beginPath(); ctx.moveTo(cx, top); ctx.lineTo(cx, top + h); ctx.moveTo(cx - w / 2, top + h * 0.45); ctx.lineTo(cx + w / 2, top + h * 0.45); ctx.stroke();
+    csGlow(ctx, cx, top + h + S * 0.1, S * 0.8, 'rgba(160,25,15,A)', 0.22);
+  },
+  // 저수지 선착장: 핏빛 수면과 잠긴 종탑
+  dock(ctx, W, H, u, rand) {
+    const hy = H * 0.36;
+    csBg(ctx, W, hy, [[0, '#050605'], [1, '#1b2320']]);
+    const g = ctx.createLinearGradient(0, hy, 0, H);
+    g.addColorStop(0, '#5e110b'); g.addColorStop(0.35, '#350806'); g.addColorStop(1, '#100201');
+    ctx.fillStyle = g; ctx.fillRect(0, hy, W, H - hy);
+    csGlow(ctx, W / 2, hy, Math.max(W, H) * 0.5, 'rgba(200,40,25,A)', 0.22);
+    csRipples(ctx, W, hy, H, u, rand, 110, 'rgba(255,140,120,0.09)');
+    // 잠긴 종탑 끝 (지붕과 종 매다는 칸만 수면 위로)
+    const tx = W * 0.72, tw = Math.min(W, H) * 0.045;
+    ctx.fillStyle = '#070303';
+    ctx.fillRect(tx - tw, hy - tw * 1.6, tw * 2, tw * 1.6 + 2 * u);
+    ctx.beginPath(); ctx.moveTo(tx - tw * 1.3, hy - tw * 1.6); ctx.lineTo(tx, hy - tw * 2.9); ctx.lineTo(tx + tw * 1.3, hy - tw * 1.6); ctx.fill();
+    ctx.fillStyle = 'rgba(120,25,15,0.5)'; ctx.fillRect(tx - tw * 0.45, hy - tw * 1.3, tw * 0.9, tw * 0.9);
+    ctx.globalAlpha = 0.18; ctx.fillStyle = '#070303'; ctx.fillRect(tx - tw, hy + 2 * u, tw * 2, tw * 1.2); ctx.globalAlpha = 1;
+    // 앞쪽에서 물 위로 뻗다 끊긴 나무 데크
+    const endY = hy + (H - hy) * 0.42, nearL = W * 0.14, nearR = W * 0.6, farL = W * 0.33, farR = W * 0.43;
+    ctx.fillStyle = '#1a0e0a';
+    ctx.beginPath(); ctx.moveTo(nearL, H + 5); ctx.lineTo(farL, endY); ctx.lineTo(farR, endY); ctx.lineTo(nearR, H + 5); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 1.6 * u;
+    for (let i = 1; i < 10; i++) {
+      const t = Math.pow(i / 10, 1.5), y = endY + t * (H - endY);
+      ctx.beginPath(); ctx.moveTo(farL + (nearL - farL) * t, y); ctx.lineTo(farR + (nearR - farR) * t, y); ctx.stroke();
+    }
+    // 데크 끝 말뚝
+    ctx.fillStyle = '#0c0605';
+    ctx.fillRect(farL - 3 * u, endY - 14 * u, 6 * u, 22 * u); ctx.fillRect(farR - 3 * u, endY - 14 * u, 6 * u, 22 * u);
+  },
+  // 마을 회관: 백열등 아래 기울어진 사진 액자
+  hall(ctx, W, H, u, rand) {
+    const S = Math.min(W, H * 0.7), cx = W / 2;
+    csBg(ctx, W, H, [[0, '#070807'], [1, '#0b0d0b']]);
+    for (let i = 0; i < 40; i++) { ctx.fillStyle = `rgba(255,255,255,${0.008 + rand() * 0.012})`; ctx.fillRect(rand() * W, 0, (2 + rand() * 6) * u, H); }
+    // 전등과 빛 원뿔
+    const by = H * 0.14;
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5 * u; ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, by); ctx.stroke();
+    const cone = ctx.createLinearGradient(0, by, 0, H * 0.75);
+    cone.addColorStop(0, 'rgba(210,195,150,0.22)'); cone.addColorStop(1, 'rgba(210,195,150,0)');
+    ctx.fillStyle = cone; ctx.beginPath(); ctx.moveTo(cx - 6 * u, by); ctx.lineTo(cx + 6 * u, by); ctx.lineTo(cx + S * 0.55, H * 0.75); ctx.lineTo(cx - S * 0.55, H * 0.75); ctx.fill();
+    csGlow(ctx, cx, by + 6 * u, S * 0.2, 'rgba(230,210,160,A)', 0.5);
+    ctx.fillStyle = '#e8dcb8'; ctx.beginPath(); ctx.arc(cx, by + 6 * u, 5 * u, 0, Math.PI * 2); ctx.fill();
+    // 기울어진 액자
+    ctx.save(); ctx.translate(cx, H * 0.4); ctx.rotate(-0.06);
+    const fw = S * 0.56, fh = S * 0.38;
+    ctx.fillStyle = '#120d09'; ctx.fillRect(-fw / 2 - 10 * u, -fh / 2 - 10 * u, fw + 20 * u, fh + 20 * u);
+    const pg = ctx.createLinearGradient(0, -fh / 2, 0, fh / 2);
+    pg.addColorStop(0, '#5e5a50'); pg.addColorStop(1, '#2b2924');
+    ctx.fillStyle = pg; ctx.fillRect(-fw / 2, -fh / 2, fw, fh);
+    ctx.fillStyle = 'rgba(15,13,11,0.85)';
+    for (let i = 0; i < 7; i++) {
+      const x = -fw * 0.38 + i * fw * 0.127, hh = fh * (0.34 + rand() * 0.06);
+      ctx.beginPath(); ctx.arc(x, fh * 0.42 - hh, fh * 0.055, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(x - fh * 0.06, fh * 0.42 - hh + fh * 0.05, fh * 0.12, hh - fh * 0.05);
+    }
+    // 구석의 붉은 얼룩
+    ctx.fillStyle = 'rgba(150,25,15,0.45)'; ctx.beginPath(); ctx.arc(fw * 0.36, fh * 0.28, fh * 0.07, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  },
+  // 당산나무 사당: 금줄 감긴 고목
+  shrine(ctx, W, H, u, rand) {
+    const S = Math.min(W, H * 0.75), cx = W / 2, gy = H * 0.66;
+    csBg(ctx, W, H, [[0, '#040605'], [0.6, '#13211c'], [1, '#050806']]);
+    csGlow(ctx, cx, gy - S * 0.2, S * 0.9, 'rgba(90,130,115,A)', 0.2);
+    ctx.fillStyle = '#020302'; ctx.strokeStyle = '#020302'; ctx.lineCap = 'round';
+    // 줄기
+    ctx.beginPath(); ctx.moveTo(cx - S * 0.16, gy); ctx.quadraticCurveTo(cx - S * 0.06, gy - S * 0.25, cx - S * 0.05, gy - S * 0.45);
+    ctx.lineTo(cx + S * 0.05, gy - S * 0.45); ctx.quadraticCurveTo(cx + S * 0.07, gy - S * 0.25, cx + S * 0.17, gy); ctx.fill();
+    for (let k = 0; k < 6; k++) drawBranch(ctx, rand, cx + (rand() - 0.5) * S * 0.08, gy - S * 0.43, -Math.PI / 2 + (k - 2.5) * 0.38, S * 0.2, 9 * u, 4, u);
+    ctx.fillRect(0, gy, W, H - gy);
+    // 금줄과 오색 천
+    ctx.strokeStyle = '#8a7c5e'; ctx.lineWidth = 3 * u;
+    ctx.beginPath(); ctx.moveTo(cx - S * 0.1, gy - S * 0.24); ctx.quadraticCurveTo(cx, gy - S * 0.2, cx + S * 0.1, gy - S * 0.24); ctx.stroke();
+    const cloths = ['#8e2a22', '#c9c2ae', '#3e5c78', '#9a8a3e', '#3f6b4f'];
+    for (let i = 0; i < 9; i++) {
+      const t = (i + 0.5) / 9, x = cx - S * 0.1 + t * S * 0.2, y = gy - S * 0.24 + Math.sin(t * Math.PI) * S * 0.04;
+      ctx.fillStyle = cloths[i % 5]; ctx.globalAlpha = 0.55;
+      ctx.fillRect(x - 2 * u, y, 4 * u, S * (0.06 + rand() * 0.06)); ctx.globalAlpha = 1;
+    }
+    const fog = ctx.createLinearGradient(0, gy - S * 0.15, 0, gy + S * 0.05);
+    fog.addColorStop(0, 'rgba(60,90,80,0)'); fog.addColorStop(1, 'rgba(60,90,80,0.35)');
+    ctx.fillStyle = fog; ctx.fillRect(0, gy - S * 0.15, W, S * 0.2);
+  },
+  // 낡은 잡화점: 갈고리에 걸린 젖은 붉은 우비
+  shop(ctx, W, H, u, rand) {
+    const S = Math.min(W, H * 0.7), cx = W / 2, hy = H * 0.14;
+    csBg(ctx, W, H, [[0, '#050505'], [1, '#090807']]);
+    ctx.strokeStyle = 'rgba(255,255,255,0.025)'; ctx.lineWidth = 2 * u;
+    for (let i = 1; i < 6; i++) { ctx.beginPath(); ctx.moveTo(0, H * i / 6); ctx.lineTo(W, H * i / 6); ctx.stroke(); }
+    csGlow(ctx, cx, H * 0.38, S * 0.6, 'rgba(150,25,15,A)', 0.2);
+    ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 3 * u;
+    ctx.beginPath(); ctx.moveTo(cx, hy - 14 * u); ctx.lineTo(cx, hy); ctx.arc(cx + 6 * u, hy, 6 * u, Math.PI, 0, true); ctx.stroke();
+    const g = ctx.createLinearGradient(cx - S * 0.2, 0, cx + S * 0.2, 0);
+    g.addColorStop(0, '#3a0806'); g.addColorStop(0.45, '#8a1b12'); g.addColorStop(1, '#2a0504');
+    ctx.fillStyle = g;
+    const top = hy + 8 * u;
+    ctx.beginPath();
+    ctx.moveTo(cx, top);
+    ctx.bezierCurveTo(cx + S * 0.09, top, cx + S * 0.1, top + S * 0.12, cx + S * 0.08, top + S * 0.16);
+    ctx.lineTo(cx + S * 0.2, top + S * 0.24);
+    ctx.lineTo(cx + S * 0.24, top + S * 0.7);
+    ctx.quadraticCurveTo(cx, top + S * 0.74, cx - S * 0.24, top + S * 0.7);
+    ctx.lineTo(cx - S * 0.2, top + S * 0.24);
+    ctx.lineTo(cx - S * 0.08, top + S * 0.16);
+    ctx.bezierCurveTo(cx - S * 0.1, top + S * 0.12, cx - S * 0.09, top, cx, top);
+    ctx.fill();
+    ctx.fillStyle = '#100202'; ctx.beginPath(); ctx.ellipse(cx, top + S * 0.1, S * 0.05, S * 0.065, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 2 * u;
+    ctx.beginPath(); ctx.moveTo(cx, top + S * 0.18); ctx.lineTo(cx, top + S * 0.72); ctx.stroke();
+    // 떨어지는 물방울과 웅덩이
+    ctx.fillStyle = 'rgba(190,60,45,0.65)';
+    for (let i = 0; i < 5; i++) { const x = cx + (rand() - 0.5) * S * 0.4, y = top + S * (0.78 + rand() * 0.12); ctx.beginPath(); ctx.ellipse(x, y, 1.8 * u, 4 * u, 0, 0, Math.PI * 2); ctx.fill(); }
+    const pud = ctx.createRadialGradient(cx, top + S * 0.95, 0, cx, top + S * 0.95, S * 0.3);
+    pud.addColorStop(0, 'rgba(120,20,12,0.5)'); pud.addColorStop(1, 'rgba(120,20,12,0)');
+    ctx.fillStyle = pud; ctx.beginPath(); ctx.ellipse(cx, top + S * 0.95, S * 0.3, S * 0.05, 0, 0, Math.PI * 2); ctx.fill();
+  },
+  // 폐교: 불 꺼진 창 사이 한 칸만 희미하게
+  school(ctx, W, H, u, rand) {
+    const S = Math.min(W * 0.92, H * 0.6), cx = W / 2, by = H * 0.62;
+    csBg(ctx, W, H, [[0, '#030404'], [0.62, '#0f1a17'], [1, '#030403']]);
+    const bw = S, bh = S * 0.45, bx = cx - bw / 2, top = by - bh;
+    ctx.fillStyle = '#0a0605'; ctx.fillRect(bx, top, bw, bh);
+    ctx.beginPath(); ctx.moveTo(bx - 8 * u, top); ctx.lineTo(cx, top - bh * 0.22); ctx.lineTo(bx + bw + 8 * u, top); ctx.fill();
+    const lit = Math.floor(rand() * 12);
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 6; c++) {
+      const i = r * 6 + c, ww = bw / 9, wh = bh * 0.26;
+      const x = bx + bw * 0.08 + c * (bw * 0.84 / 6) + (bw * 0.84 / 6 - ww) / 2, y = top + bh * 0.14 + r * bh * 0.44;
+      if (i === lit) { ctx.fillStyle = 'rgba(190,200,185,0.55)'; csGlow(ctx, x + ww / 2, y + wh / 2, ww * 1.4, 'rgba(170,190,175,A)', 0.25); ctx.fillStyle = 'rgba(200,205,190,0.5)'; }
+      else ctx.fillStyle = '#020202';
+      ctx.fillRect(x, y, ww, wh);
+      if (i !== lit && rand() > 0.6) { ctx.strokeStyle = 'rgba(120,140,130,0.25)'; ctx.lineWidth = 1 * u; ctx.beginPath(); ctx.moveTo(x, y + rand() * wh); ctx.lineTo(x + ww * 0.6, y + wh * 0.4); ctx.lineTo(x + ww, y + rand() * wh); ctx.stroke(); }
+    }
+    ctx.fillStyle = '#020302'; ctx.fillRect(0, by, W, H - by);
+    csRain(ctx, W, H, u, rand, 180, 0.07);
+  },
+  // 옛 양수장: 녹슨 철문 위 붉은 경고등
+  pump(ctx, W, H, u, rand) {
+    const S = Math.min(W * 0.95, H * 0.62), cx = W / 2, gy = H * 0.66;
+    csBg(ctx, W, H, [[0, '#040404'], [1, '#080908']]);
+    const bw = S * 0.9, bh = S * 0.62;
+    ctx.fillStyle = '#121413'; ctx.fillRect(cx - bw / 2, gy - bh, bw, bh);
+    for (let i = 0; i < 10; i++) { ctx.fillStyle = `rgba(110,40,20,${0.06 + rand() * 0.08})`; ctx.fillRect(cx - bw / 2 + rand() * bw, gy - bh, (2 + rand() * 4) * u, bh * (0.3 + rand() * 0.6)); }
+    const dw = S * 0.3, dh = S * 0.42;
+    ctx.fillStyle = '#1d1510'; ctx.fillRect(cx - dw / 2, gy - dh, dw, dh);
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 2 * u; ctx.beginPath(); ctx.moveTo(cx, gy - dh); ctx.lineTo(cx, gy); ctx.stroke();
+    ctx.fillStyle = 'rgba(90,70,55,0.6)';
+    for (let r = 0; r < 4; r++) for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(cx + sx * dw * 0.4, gy - dh + dh * (0.12 + r * 0.25), 2 * u, 0, Math.PI * 2); ctx.fill(); }
+    csGlow(ctx, cx, gy - dh - S * 0.05, S * 0.45, 'rgba(220,45,30,A)', 0.4);
+    ctx.fillStyle = '#ff5a40'; ctx.beginPath(); ctx.arc(cx, gy - dh - S * 0.05, 5 * u, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#050505'; ctx.fillRect(0, gy, W, H - gy);
+    const ref = ctx.createLinearGradient(0, gy, 0, H);
+    ref.addColorStop(0, 'rgba(200,40,25,0.18)'); ref.addColorStop(1, 'rgba(200,40,25,0)');
+    ctx.fillStyle = ref; ctx.fillRect(cx - S * 0.15, gy, S * 0.3, H - gy);
+    csRipples(ctx, W, gy, H, u, rand, 30, 'rgba(255,120,100,0.06)');
+  },
+  // 심야: 정전, 물가로 이어지는 젖은 맨발 자국
+  footprints(ctx, W, H, u, rand) {
+    const S = Math.min(W, H * 0.7);
+    csBg(ctx, W, H, [[0, '#020202'], [1, '#060505']]);
+    ctx.strokeStyle = 'rgba(255,255,255,0.025)'; ctx.lineWidth = 1.5 * u;
+    for (let i = 0; i < 14; i++) { const y = H * (i / 14); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    for (let i = 0; i < 9; i++) {
+      const t = i / 8, side = i % 2 ? 1 : -1;
+      const x = W / 2 + side * S * 0.05 + Math.sin(t * 3) * S * 0.08, y = H * 0.92 - t * H * 0.78;
+      const sc = (1.1 - t * 0.6) * S * 0.035;
+      ctx.fillStyle = `rgba(185,35,22,${0.9 - t * 0.6})`;
+      ctx.beginPath(); ctx.ellipse(x, y, sc * 0.55, sc, side * 0.15, 0, Math.PI * 2); ctx.fill();
+      for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(x - sc * 0.45 + k * sc * 0.22, y - sc * 1.2 - (k === 0 ? sc * 0.08 : 0), sc * (k === 0 ? 0.2 : 0.13), 0, Math.PI * 2); ctx.fill(); }
+    }
+    csGlow(ctx, W / 2, H * 0.12, S * 0.5, 'rgba(160,25,15,A)', 0.18);
+  },
+  // 탐문: 얼굴 없는 마을 사람들
+  villagers(ctx, W, H, u, rand) {
+    const S = Math.min(W, H * 0.8), cx = W / 2, gy = H * 0.7;
+    csBg(ctx, W, H, [[0, '#040505'], [0.6, '#16201d'], [1, '#040505']]);
+    csGlow(ctx, cx, gy - S * 0.15, S * 0.8, 'rgba(110,140,125,A)', 0.18);
+    ctx.fillStyle = '#020202';
+    const n = 5;
+    for (let i = 0; i < n; i++) {
+      const x = cx + (i - (n - 1) / 2) * S * 0.17, big = i === 2 ? 1.12 : 0.9 + rand() * 0.12;
+      const hr = S * 0.045 * big, sh = S * 0.16 * big;
+      ctx.beginPath(); ctx.arc(x, gy - sh - hr * 0.9, hr, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x - hr * 2.4, gy + 2); ctx.quadraticCurveTo(x - hr * 2.2, gy - sh, x, gy - sh); ctx.quadraticCurveTo(x + hr * 2.2, gy - sh, x + hr * 2.4, gy + 2); ctx.fill();
+    }
+    ctx.fillRect(0, gy, W, H - gy);
+    const lx = cx + S * 0.46;
+    csGlow(ctx, lx, gy - S * 0.3, S * 0.25, 'rgba(220,50,35,A)', 0.4);
+    ctx.fillStyle = '#ff6a50'; ctx.beginPath(); ctx.arc(lx, gy - S * 0.3, 3.5 * u, 0, Math.PI * 2); ctx.fill();
+  },
+  // 단서 대조: 탁자 위 종이 조각과 붉은 실
+  table(ctx, W, H, u, rand) {
+    const S = Math.min(W, H * 0.75), cx = W / 2, cy = H * 0.4;
+    csBg(ctx, W, H, [[0, '#0b0806'], [1, '#060403']]);
+    ctx.strokeStyle = 'rgba(255,220,180,0.025)'; ctx.lineWidth = 1 * u;
+    for (let i = 0; i < 40; i++) { const y = rand() * H; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y + (rand() - 0.5) * 20 * u); ctx.stroke(); }
+    csGlow(ctx, cx, cy, S * 0.7, 'rgba(210,190,140,A)', 0.14);
+    const pts = [];
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2 + rand() * 0.4, r = S * (0.2 + rand() * 0.16);
+      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.75, w = S * (0.13 + rand() * 0.05), h = w * 0.7;
+      ctx.save(); ctx.translate(x, y); ctx.rotate((rand() - 0.5) * 0.5);
+      ctx.fillStyle = `rgba(200,190,165,${0.28 + rand() * 0.15})`; ctx.fillRect(-w / 2, -h / 2, w, h);
+      ctx.fillStyle = 'rgba(40,35,30,0.35)'; for (let k = 0; k < 3; k++) ctx.fillRect(-w * 0.38, -h * 0.25 + k * h * 0.2, w * (0.5 + rand() * 0.25), 1.5 * u);
+      ctx.restore(); pts.push([x, y - h * 0.3]);
+    }
+    ctx.strokeStyle = 'rgba(200,40,28,0.75)'; ctx.lineWidth = 1.5 * u;
+    [[0, 3], [3, 5], [1, 4], [4, 6]].forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(...pts[a]); ctx.lineTo(...pts[b]); ctx.stroke(); });
+    ctx.fillStyle = '#c3352a'; pts.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 3.5 * u, 0, Math.PI * 2); ctx.fill(); });
+  },
+  // 최종장: 붉은 타이머와 댐 수문
+  dam(ctx, W, H, u, rand) {
+    const S = Math.min(W, H * 0.7), cx = W / 2;
+    csBg(ctx, W, H, [[0, '#050202'], [1, '#120404']]);
+    ctx.fillStyle = '#100c0b';
+    ctx.beginPath(); ctx.moveTo(cx - S * 0.55, H * 0.66); ctx.lineTo(cx - S * 0.42, H * 0.12); ctx.lineTo(cx + S * 0.42, H * 0.12); ctx.lineTo(cx + S * 0.55, H * 0.66); ctx.fill();
+    ctx.fillStyle = '#070505';
+    for (const sx of [-1, 0, 1]) ctx.fillRect(cx + sx * S * 0.24 - S * 0.07, H * 0.36, S * 0.14, H * 0.3);
+    csGlow(ctx, cx, H * 0.27, S * 0.6, 'rgba(230,40,25,A)', 0.35);
+    ctx.font = `700 ${Math.round(S * 0.16)}px "JetBrains Mono", monospace`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(255,60,40,0.8)'; ctx.shadowBlur = 24 * u;
+    ctx.fillStyle = '#ff4a35'; ctx.fillText('00:03', cx, H * 0.27);
+    ctx.shadowBlur = 0;
+    const g = ctx.createLinearGradient(0, H * 0.66, 0, H);
+    g.addColorStop(0, '#3a0806'); g.addColorStop(1, '#0a0101');
+    ctx.fillStyle = g; ctx.fillRect(0, H * 0.66, W, H * 0.34);
+    csRipples(ctx, W, H * 0.66, H, u, rand, 80, 'rgba(255,120,100,0.08)');
+    csRain(ctx, W, H, u, rand, 260, 0.08);
+  },
+  // 새벽: 젖은 바닥 위 통장 한 권, 문틈으로 드는 빛
+  dawn(ctx, W, H, u, rand) {
+    const S = Math.min(W, H * 0.75), cx = W / 2, gy = H * 0.52;
+    csBg(ctx, W, H, [[0, '#0b0f10'], [0.52, '#1a2224'], [0.53, '#0c0f0f'], [1, '#050606']]);
+    ctx.fillStyle = 'rgba(190,205,210,0.09)';
+    ctx.beginPath(); ctx.moveTo(0, H * 0.05); ctx.lineTo(W * 0.12, H * 0.05); ctx.lineTo(cx + S * 0.35, H); ctx.lineTo(cx - S * 0.1, H); ctx.fill();
+    ctx.save(); ctx.translate(cx, gy + S * 0.25); ctx.rotate(0.12);
+    const bw = S * 0.28, bh = S * 0.18;
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(-bw / 2 + 6 * u, -bh / 2 + 8 * u, bw, bh);
+    ctx.fillStyle = '#4c5a62'; ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
+    ctx.fillStyle = '#3c474e'; ctx.fillRect(-bw / 2, -bh / 2, bw * 0.08, bh);
+    ctx.fillStyle = 'rgba(220,225,225,0.25)'; ctx.fillRect(-bw * 0.25, -bh * 0.12, bw * 0.5, 2 * u);
+    ctx.restore();
+    csRipples(ctx, W, gy, H, u, rand, 25, 'rgba(200,215,220,0.05)');
+  },
+  // 사건 종결: 생존이면 고요해진 수면, 실종이면 붉게 닫히는 수면
+  endCalm(ctx, W, H, u, rand) {
+    drawForestScene(ctx, W, H, H * 0.5, 'end-calm', { u, lantern: 0.5 });
+    const g = ctx.createLinearGradient(0, 0, 0, H * 0.5);
+    g.addColorStop(0, 'rgba(150,170,178,0.10)'); g.addColorStop(1, 'rgba(180,190,185,0.08)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H * 0.5);
+  },
+  endSink(ctx, W, H, u, rand) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#3a0705'); g.addColorStop(0.5, '#1c0302'); g.addColorStop(1, '#050101');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    csGlow(ctx, W / 2, 0, Math.max(W, H) * 0.7, 'rgba(200,40,25,A)', 0.25);
+    for (let i = 0; i < 26; i++) {
+      const x = W / 2 + (rand() - 0.5) * W * 0.5, y = H * (0.25 + rand() * 0.6), r = (2 + rand() * 7) * u;
+      ctx.strokeStyle = `rgba(255,150,130,${0.15 + rand() * 0.2})`; ctx.lineWidth = 1 * u;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,170,150,0.06)';
+    for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.moveTo(W * (0.2 + k * 0.12), 0); ctx.lineTo(W * (0.16 + k * 0.12), H * 0.7); ctx.lineTo(W * (0.24 + k * 0.12), H * 0.7); ctx.fill(); }
+  }
+};
+
+// ================= 13. 장면 전환 컷씬 =================
+let lastSceneKey = null;
+let cutsceneTimer = null;
+
+function sceneKeyOf(rd) {
+  const st = rd.status;
+  if (st === 'day1' || st === 'day2') return `${st}:${rd.routeIndex || 0}`;
+  return st;
+}
+
+const LOC_MOTIF = { DOCK: 'dock', HALL: 'hall', SHRINE: 'shrine', SHOP: 'shop', SCHOOL: 'school', PUMP: 'pump' };
+const BLOOD_MOTIFS = ['window', 'dock', 'shop', 'pump', 'footprints', 'dam', 'endSink'];
+
+function sceneInfoOf(rd) {
+  const st = rd.status;
+  if (st === 'prologue1') return { kicker: '서막 I', title: '고립된 밤', motif: 'bridge' };
+  if (st === 'prologue2') return { kicker: '서막 II', title: '붉은 물결', motif: 'window' };
+  if (st === 'day1' || st === 'day2') {
+    const idx = rd.routeIndex || 0;
+    const step = SCENARIO_ROUTE[idx];
+    const key = rd.currentLoc || step.key;
+    return { kicker: step.stepLabel.replace(' — ', ' · '), title: LOCATIONS[key].name, motif: LOC_MOTIF[key] || 'dock' };
+  }
+  if (st === 'night_interlude') return { kicker: '1일 차 심야', title: '비명과 실종', motif: 'footprints' };
+  if (st === 'interrogate') return { kicker: '2일 차 해 질 녘', title: '침묵하는 사람들', motif: 'villagers' };
+  if (st === 'deduction') return { kicker: '2일 차 밤', title: '탁자 위의 조각들', motif: 'table' };
+  if (st === 'climax') return { kicker: '자정', title: '양수장 제어실', motif: 'dam' };
+  if (st === 'deal') return { kicker: '새벽', title: '이장의 제안', motif: 'dawn' };
+  return null;
+}
+
+// 단계가 바뀔 때만 재생한다. 새로고침해서 들어온 첫 화면에서는 재생하지 않는다.
+function maybePlaySceneCutscene() {
+  if (!roomData) return;
+  const key = sceneKeyOf(roomData);
+  if (key === lastSceneKey) return;
+  const first = lastSceneKey === null;
+  lastSceneKey = key;
+  if (first) return;
+  const info = sceneInfoOf(roomData);
+  if (info) playCutscene({ ...info, seed: key });
+}
+
+function playCutscene(info) {
+  const el = document.getElementById('cutscene');
+  const canvas = document.getElementById('cutsceneCanvas');
+  if (!el || !canvas) return;
+  clearTimeout(cutsceneTimer);
+
+  const W = window.innerWidth, H = window.innerHeight;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  const ctx = canvas.getContext('2d');
+  const CW = canvas.width, CH = canvas.height;
+  const rand = makeSeededRand('cut-' + info.seed);
+  try {
+    ctx.save();
+    (CUT_MOTIFS[info.motif] || CUT_MOTIFS.dock)(ctx, CW, CH, dpr, rand);
+    ctx.restore();
+    csVignette(ctx, CW, CH, CH * 0.42);
+    csGrain(ctx, CW, CH, dpr, rand);
+    // 글자가 놓이는 아래쪽은 조금 더 어둡게
+    const fade = ctx.createLinearGradient(0, CH * 0.58, 0, CH);
+    fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,0.65)');
+    ctx.fillStyle = fade; ctx.fillRect(0, CH * 0.58, CW, CH * 0.42);
+  } catch (e) {
+    ctx.fillStyle = '#040706'; ctx.fillRect(0, 0, CW, CH);
+  }
+
+  document.getElementById('csKicker').textContent = info.kicker || '';
+  const title = document.getElementById('csTitle');
+  title.textContent = info.title || '';
+  // 긴 제목(엔딩 등)은 글자 크기와 자간을 줄인다
+  const len = [...(info.title || '')].length;
+  title.style.setProperty('--cs-fs', len > 8 ? 'clamp(1.6rem, 7vw, 3rem)' : len > 5 ? 'clamp(1.9rem, 8.5vw, 3.6rem)' : 'clamp(2.2rem, 10vw, 4rem)');
+  title.style.setProperty('--cs-ls', len > 8 ? '0.06em' : len > 5 ? '0.14em' : '0.22em');
+
+  el.classList.remove('show', 'blood');
+  if (BLOOD_MOTIFS.includes(info.motif)) el.classList.add('blood');
+
+  void el.offsetWidth; // 애니메이션을 처음부터 다시 시작
+  el.classList.add('show');
+  el.setAttribute('aria-hidden', 'false');
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  cutsceneTimer = setTimeout(() => hideCutscene(), reduce ? 1800 : 3600);
+}
+
+function hideCutscene(instant) {
+  const el = document.getElementById('cutscene');
+  if (!el) return;
+  clearTimeout(cutsceneTimer);
+  el.classList.remove('show');
+  el.setAttribute('aria-hidden', 'true');
+}
 </script>
 </body>
 </html>
