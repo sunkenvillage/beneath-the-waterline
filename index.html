@@ -972,7 +972,7 @@
             <button type="button" class="on" data-mode="speech" onclick="setMsgMode('speech')">대사</button>
             <button type="button" data-mode="narration" onclick="setMsgMode('narration')">행동</button>
           </div>
-          <input type="text" id="chatInput" placeholder="대사를 입력한다" enterkeyhint="send" autocomplete="off" onkeydown="if(event.key==='Enter' && !event.isComposing) sendChat()">
+          <input type="text" id="chatInput" placeholder="대사를 입력한다" enterkeyhint="send" autocomplete="off" onkeydown="handleChatKeydown(event)">
           <button class="btn-primary send-btn" onclick="sendChat()" aria-label="기록">기록</button>
         </div>
       </div>
@@ -1804,6 +1804,8 @@ function resetClientToConnectScreen(noticeMessage) {
   if (joinInput) joinInput.value = '';
   const chatLog = document.getElementById('chatLog');
   if (chatLog) chatLog.innerHTML = '';
+  renderedLogKeys.clear();
+  listenedRef = null;
 
   const readyBtn = document.getElementById('readyBtn');
   if (readyBtn) {
@@ -2032,7 +2034,19 @@ function enterLobby() {
 }
 
 // ================= 4. 실시간 Firebase 동기화 리스너 =================
+const renderedLogKeys = new Set();
+let listenedRef = null;
+
 function attachRealtimeListeners() {
+  // 이전에 붙인 리스너가 남아 있으면 먼저 떼어 낸다 (중복 수신 방지)
+  if (listenedRef) {
+    try { listenedRef.child('logs').off(); listenedRef.off(); } catch (e) {}
+  }
+  listenedRef = roomRef;
+  renderedLogKeys.clear();
+  const logEl = document.getElementById('chatLog');
+  if (logEl) logEl.innerHTML = '';
+
   roomRef.on('value', (snapshot) => {
     const val = snapshot.val();
     if (!val) {
@@ -2077,6 +2091,8 @@ function attachRealtimeListeners() {
 
   logsAttachedAt = Date.now();
   roomRef.child('logs').on('child_added', (snap) => {
+    if (renderedLogKeys.has(snap.key)) return;
+    renderedLogKeys.add(snap.key);
     const l = snap.val();
     let displayText = l.text;
     let displayClass = l.type;
@@ -2351,15 +2367,33 @@ function pushLog(type, sender, text, opts = {}) {
   roomRef.child('logs').push(payload);
 }
 
+// 한글 입력(IME) 중 Enter가 두 번 들어오거나, 버튼과 Enter가 겹쳐도 한 번만 보낸다
+let chatSending = false;
+let lastSentChat = { text: '', at: 0 };
+
+function handleChatKeydown(e) {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  e.preventDefault();
+  setTimeout(sendChat, 0); // 조합 중이던 마지막 글자가 입력창에 들어간 뒤 보낸다
+}
+
 async function sendChat() {
+  if (chatSending) return;
   const input = document.getElementById('chatInput');
   const text = input.value.trim();
   if (!text || !roomData) return;
+  if (text === lastSentChat.text && Date.now() - lastSentChat.at < 1500) {
+    input.value = '';
+    return;
+  }
+  chatSending = true;
+  lastSentChat = { text, at: Date.now() };
+  input.value = '';
   const msgType = document.getElementById('msgTypeSelect').value;
   const myName = roomData[myRole].name;
   const formatted = msgType === 'narration' ? `* ${text} *` : `“${text}”`;
   pushLog(myRole, myName, formatted);
-  input.value = '';
+  setTimeout(() => { chatSending = false; }, 300);
 
   const myUnshared = Object.values(roomData.clues || {}).filter(
     c => c.owner === myRole && !c.shared
