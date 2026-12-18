@@ -472,6 +472,14 @@
   .clue-item:hover { border-color: var(--line-3); }
   .clue-item.selected { border-color: var(--rust-hi); background: rgba(168, 35, 26, 0.12); box-shadow: inset 3px 0 0 var(--rust-hi); }
   .clue-item.hidden-clue { border-style: dashed; opacity: 0.75; }
+  .clue-item.used { cursor: default; opacity: 0.42; background: transparent; }
+  .clue-item.used:hover { border-color: var(--line-2); }
+  .clue-badge.used { color: var(--waterline-hi); }
+  .used-clues { margin: -6px 0 18px; }
+  .used-toggle { background: transparent; border: 0; padding: 8px 0; min-height: 40px; color: var(--murk); font-size: 0.84rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .used-toggle:hover { color: var(--bone-dim); }
+  #usedClueGrid { margin-top: 6px; margin-bottom: 0; }
+  .deduce-empty { grid-column: 1 / -1; font-family: var(--font-serif); font-size: 0.9rem; color: var(--murk); padding: 8px 0; }
   .clue-item strong { display: block; font-family: var(--font-serif); color: #d9cba8; font-size: 0.9rem; margin-bottom: 6px; line-height: 1.5; }
   .clue-item p { font-size: 0.83rem; color: var(--bone-dim); line-height: 1.65; }
   .clue-badge { display: inline-block; font-size: 0.72rem; margin-bottom: 6px; }
@@ -915,6 +923,10 @@
         <div class="loc-desc">어스름한 여관방 탁자 위에 이틀간 모은 단서와 주민들의 진술을 모두 펼쳐 놓았다. 각자 다른 시야에서 본 조각들을 맞물려 사건의 실체를 꿰뚫어야 한다.</div>
         <p class="stage-note">단서나 진술 <strong>2개</strong>를 골라 맞춰본다. 아직 공유하지 않은 단서가 있다면 녹취록 입력창 위에서 먼저 공유하자.</p>
         <div class="clue-grid" id="clueBoardGrid"></div>
+        <div id="usedCluesBox" class="used-clues" style="display:none;">
+          <button type="button" class="used-toggle" id="usedCluesToggle" onclick="toggleUsedClues()"></button>
+          <div class="clue-grid" id="usedClueGrid" style="display:none;"></div>
+        </div>
         <div class="deduce-row">
           <button class="btn-primary" onclick="combineClues()">고른 두 단서 맞춰보기</button>
           <span id="deductionFeedback"></span>
@@ -1553,7 +1565,7 @@ const LOCATIONS = {
     name: '폐교된 수향분교',
     desc: '수몰선 바로 위 언덕에 방치된 2층짜리 붉은 벽돌 학교다. 깨진 유리창 사이로 빗바람이 기괴한 소리를 내며 휘몰아친다.',
     spots: [
-      { id: 'SCHOOL_01', title: '교무실의 30년 전 학적부 캐비닛', stat: 'OBS', clueId: 'C_SCHOOL_01', clueName: '[단서 #13] 조작된 전출 기록', succ: '수몰 직전 일주일 사이, 마을 아이들 전원이 전학 간 것으로 처리되어 있으나 실제로는 무당의 아들 단 한 명만 외부 보육원으로 보내진 기록이 확인된다.', fail: '먼지가 자욱하게 피어올라 기침이 터졌다. 창밖 어둠 속에서 누군가 손전등을 비추다 사라진다! (마을 의심도 +15%)', suspicion: 15 },
+      { id: 'SCHOOL_01', title: '교무실의 30년 전 학적부 캐비닛', stat: 'OBS', clueId: 'C_SCHOOL_01', clueName: '[단서 #13] 조작된 전출 기록', succ: '수몰 직전 일주일 사이, 무당 일가족 전원이 ‘외지 이주’로 일괄 처리되어 학적부와 주민 명부에서 지워져 있다. 그런데 막내아들 한 명만은 이주가 아니라 외부 보육원 ‘전출’로 따로 적혀 있다.', fail: '먼지가 자욱하게 피어올라 기침이 터졌다. 창밖 어둠 속에서 누군가 손전등을 비추다 사라진다! (마을 의심도 +15%)', suspicion: 15 },
       { id: 'SCHOOL_02', title: '과학실 시약장의 비어 있는 독극물 병', stat: 'INT', clueId: 'C_SCHOOL_02', clueName: '[단서 #14] 신경독 시약 흔적', succ: '최근에 누군가 시약장을 뜯어 근육 이완제를 꺼내 간 흔적이 있다. 새벽에 발견된 박 서기가 저항 한 번 못 하고 교살당한 뒤 물가에 눕혀진 이유가 설명된다.', fail: '깨진 유리 조각에 손끝을 스쳐 붉은 피가 배어 나왔다.' },
       { id: 'SCHOOL_03', title: '2층 옥상 급수탑 뒤의 은신처', stat: 'AGI', clueId: 'C_SCHOOL_03', clueName: '[단서 #15] 외지인 감시 일지', succ: '사다리를 타고 급수탑 뒤에 오르자, 누군가 망원경으로 마을 입구와 두 사람의 일거수일투족을 시간대별로 기록한 수첩이 놓여 있다.', fail: '녹슨 사다리가 삐걱거리며 무너져 큰 소음을 냈다! (마을 의심도 +15%)', suspicion: 15 }
     ]
@@ -1632,7 +1644,7 @@ const RECIPES = [
   { id: 'T3', req: ['C_HALL_02', 'C_SHOP_01'], title: '《피로 맺어진 공범》', desc: '주민들이 침묵하는 이유는 살인의 대가로 댐 보상금과 폐기물 처리비를 나눠 가진 공범이기 때문이다.' },
   { id: 'T4', req: ['C_DOCK_02', 'C_HALL_03'], title: '《연출된 저주와 살인》', desc: '선착장의 끌림 흔적과 박 서기의 죽음은 물귀신의 소행이 아니다. 누군가 가짜 무속 도구와 붉은 페인트로 수신의 저주처럼 연출한 살인극이었다.' },
   { id: 'T5', req: ['C_SHOP_03', 'C_PUMP_03'], title: '《생존자의 복수극》', desc: '연쇄 살인의 진범은 원혼이 아닌, 30년 전 유일하게 살아남은 아이 “강도현”이었다.' },
-  { id: 'T6', req: ['C_SHRINE_01', 'C_SCHOOL_01'], title: '《조작된 마을의 역사》', desc: '무당은 저주를 내린 것이 아니라 환경 범죄를 고발하려 했으며, 마을은 이를 은폐하기 위해 학적부까지 조작했다.' },
+  { id: 'T6', req: ['C_SHRINE_01', 'C_SCHOOL_01'], title: '《조작된 마을의 역사》', desc: '무당 일가족은 이사를 간 것이 아니다. 폐기물 매립을 반대하다 저주받은 무당으로 몰려 죽임을 당했고, 마을은 그 죽음을 ‘외지 이주’로 꾸며 기록에서 지워 버렸다.' },
   { id: 'T7', req: ['C_SHRINE_02', 'C_NPC_GRANNY_2'], title: '《돌아온 탕아의 덫》', desc: '강도현은 자신의 정체를 숨긴 채 댐 관리소 직원으로 위장 취업하여 수년간 치밀하게 마을 전체를 수장시킬 계획을 세웠다.' },
   { id: 'T8', req: ['C_SHRINE_03', 'C_PUMP_02'], title: '《자정의 수몰 카운트다운》', desc: '사당에 새겨진 문양은 주술이 아닌 양수장 폭파 타이머의 설계도였으며, 자정이 되면 마을 전체가 수몰된다.' }
 ];
@@ -2896,14 +2908,39 @@ async function shareClueWithPartner(event, clueId) {
   );
 }
 
+let showUsedClues = false;
+function toggleUsedClues() {
+  showUsedClues = !showUsedClues;
+  renderDeductionBoard();
+}
+
+// 이미 진실을 밝혀내는 데 쓴 단서 id → 그 진실의 제목
+function getUsedClueMap() {
+  const used = {};
+  const solved = roomData.solvedTruths || {};
+  RECIPES.forEach(r => {
+    if (solved[r.id]) r.req.forEach(id => { used[id] = r.title; });
+  });
+  return used;
+}
+
 function renderDeductionBoard() {
   const grid = document.getElementById('clueBoardGrid');
+  const usedGrid = document.getElementById('usedClueGrid');
   grid.innerHTML = '';
-  const clues = Object.values(roomData.clues || {});
+  usedGrid.innerHTML = '';
   const partnerRole = myRole === 'pc1' ? 'pc2' : 'pc1';
   const partnerName = roomData[partnerRole] ? roomData[partnerRole].name : '동행자';
+  const usedMap = getUsedClueMap();
 
-  clues.forEach(clue => {
+  const clues = Object.values(roomData.clues || {}).sort((a, b) => clueSortKey(a) - clueSortKey(b));
+  // 이미 쓴 단서는 선택에서 뺀다
+  selectedClues = selectedClues.filter(id => !usedMap[id]);
+
+  const active = clues.filter(c => !usedMap[c.id]);
+  const used = clues.filter(c => usedMap[c.id]);
+
+  active.forEach(clue => {
     const div = document.createElement('div');
     const isMine = !clue.owner || clue.owner === myRole;
     const isVisible = isMine || clue.shared;
@@ -2942,6 +2979,32 @@ function renderDeductionBoard() {
     };
     grid.appendChild(div);
   });
+
+  if (active.length === 0) {
+    grid.innerHTML = `<p class="deduce-empty">${clues.length ? '남은 단서를 모두 맞춰 보았다.' : '아직 맞춰 볼 단서가 없다.'}</p>`;
+  }
+
+  // 이미 쓴 단서: 기본은 접어 두고, 펼치면 흐리게 보여 준다 (선택 불가)
+  const box = document.getElementById('usedCluesBox');
+  const toggle = document.getElementById('usedCluesToggle');
+  if (used.length === 0) {
+    box.style.display = 'none';
+  } else {
+    box.style.display = 'block';
+    toggle.innerText = showUsedClues ? `이미 맞춰 본 단서 ${used.length}개 접기` : `이미 맞춰 본 단서 ${used.length}개 보기`;
+    usedGrid.style.display = showUsedClues ? 'grid' : 'none';
+    used.forEach(clue => {
+      const div = document.createElement('div');
+      div.className = 'clue-item used';
+      const isVisible = clue.owner === myRole || clue.shared || !clue.owner;
+      div.innerHTML = `
+        <span class="clue-badge used">사용함 · ${usedMap[clue.id]}</span>
+        <strong>${clue.name}</strong>
+        ${isVisible ? `<p>${clue.text}</p>` : ''}
+      `;
+      usedGrid.appendChild(div);
+    });
+  }
 
   const truthDiv = document.getElementById('solvedTruthsList');
   truthDiv.innerHTML = '';
