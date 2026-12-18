@@ -514,6 +514,11 @@
   .wire-btn:hover:not(:disabled) { border-color: var(--wire); }
   .wire-btn .act { font-size: 0.78rem; color: var(--murk); white-space: nowrap; }
   .wire-btn.cut { opacity: 0.3; text-decoration: line-through; cursor: not-allowed; }
+  .wire-btn.armed { border-color: var(--rust-hi); box-shadow: 0 0 0 1px var(--rust-hi), 0 0 18px rgba(220, 59, 43, 0.25); }
+  .wire-btn.armed .act { color: var(--rust-soft); }
+  .deal-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .deal-actions button { flex: 1 1 200px; }
+  .deal-actions .chosen { outline: 2px solid var(--waterline-hi); outline-offset: 2px; }
 
   /* ---------- 녹취록 ---------- */
   .chat-header { padding: 14px 18px 12px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
@@ -898,7 +903,7 @@
           <div class="timer-box">
             <div class="timer-label">댐 수문 기폭 장치 작동까지</div>
             <div class="timer-digits" id="timerDisplay">03:00</div>
-            <div class="timer-note">잘못된 전선을 끊으면 25초가 줄어든다.</div>
+            <div class="timer-note">순서가 틀린 전선은 25초를 앗아 가고, 함정 전선은 그 자리에서 터진다.</div>
           </div>
 
           <div id="chaseStage" class="spot-card">
@@ -920,9 +925,26 @@
               <strong>내 눈에만 보이는 회로 단서</strong>
               <span id="myAsymmetricHint"></span>
             </div>
-            <p class="stage-note" style="margin-bottom:0;">녹취록으로 동행자의 회로 정보와 맞춰본 뒤, 올바른 순서대로 전선 3가닥을 끊는다.</p>
+            <p class="stage-note" style="margin-bottom:0;">내 단서만으로는 순서를 확정할 수 없다. 녹취록으로 동행자의 회로 정보와 맞춰본 뒤, 올바른 순서대로 전선 3가닥을 끊는다. 실수로 끊지 않도록 전선은 <strong>두 번 눌러야</strong> 잘린다.</p>
             <div class="wire-container" id="wireList"></div>
           </div>
+        </div>
+      </div>
+
+      <!-- 최종장 이후: 이장의 제안 (진술 #01을 확보했을 때만) -->
+      <div id="tab-deal" class="panel-content" style="display:none;">
+        <div class="prologue-card">
+          <span class="prologue-step-tag">새벽 · 이장의 제안</span>
+          <h3 class="prologue-title">무릎 꿇은 이장, 그리고 젖은 통장 한 권</h3>
+          <div class="prologue-text">기폭 장치의 숫자가 멈추고, 쓰러진 강도현의 거친 숨소리만이 제어실을 채웠다. 그때 철문 너머로 다급한 발소리가 다가왔다. 비에 흠뻑 젖은 이장 최만석이었다.
+그는 두 사람의 손에 들린 각서와 장부를 보자마자 그 자리에 무릎을 꿇었다.</div>
+          <div class="prologue-quote">“다리가 복구되면 경찰이 올 거요. 그 종이 뭉치만 저수지에 던져 주시오. 평생 쓰고도 남을 돈을 드리리다. 강도현 그놈 하나만 미친 살인마로 넘기면, 다 조용히 끝나는 일 아니오.”</div>
+          <p class="stage-note">두 사람의 선택은 서로에게 보이지 않는다. 둘 다 거래를 받아들여야만 거래가 성사된다.</p>
+          <div class="deal-actions">
+            <button class="btn-secondary" id="btnDealReport" onclick="castDealVote('report')">장부를 경찰에 넘긴다</button>
+            <button class="btn-primary" id="btnDealAccept" onclick="castDealVote('deal')">이장의 돈을 받는다</button>
+          </div>
+          <div id="noteDeal" class="consensus-status-note" style="margin-top:10px;"></div>
         </div>
       </div>
     </div>
@@ -985,6 +1007,232 @@
 </main>
 
 <script>
+// ================= 12. 숲과 물가 배경 그래픽 (캔버스로 한 번만 그림) =================
+function makeSeededRand(seedStr) {
+  let s = 2166136261;
+  for (const ch of String(seedStr)) { s ^= ch.charCodeAt(0); s = Math.imul(s, 16777619) >>> 0; }
+  return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+function makeNoise1D(rand, size = 256) {
+  const t = Array.from({ length: size }, () => rand());
+  const smooth = (x) => {
+    const i = Math.floor(x), f = x - i;
+    const a = t[((i % size) + size) % size], b = t[(((i + 1) % size) + size) % size];
+    const u = (1 - Math.cos(f * Math.PI)) / 2;
+    return a * (1 - u) + b * u;
+  };
+  return (x) => smooth(x) * 0.6 + smooth(x * 2.3 + 17) * 0.28 + smooth(x * 5.1 + 41) * 0.12;
+}
+
+// 들쭉날쭉한 숲의 윤곽선 (침엽수 끝을 날카로운 봉우리로)
+function drawTreeline(ctx, W, hy, rand, o) {
+  const noise = makeNoise1D(rand);
+  const step = Math.max(1, Math.round(o.u * 2));
+  const n = Math.ceil(W / step) + 1;
+  const h = new Float32Array(n);
+  for (let i = 0; i < n; i++) h[i] = o.base + noise(i * step * o.freq) * o.amp;
+  const count = Math.round(W / o.spacing);
+  for (let k = 0; k < count; k++) {
+    const x0 = rand() * W;
+    const sh = o.spike * (0.45 + rand() * 0.75);
+    const hw = sh * (0.2 + rand() * 0.12);
+    const ground = o.base + noise(x0 * o.freq) * o.amp * 0.7;
+    const i0 = Math.max(0, Math.floor((x0 - hw) / step)), i1 = Math.min(n - 1, Math.ceil((x0 + hw) / step));
+    for (let i = i0; i <= i1; i++) {
+      const t = 1 - Math.abs(i * step - x0) / hw;
+      const v = ground + sh * Math.pow(Math.max(0, t), 1.35) * (0.85 + rand() * 0.3);
+      if (v > h[i]) h[i] = v;
+    }
+  }
+  ctx.beginPath();
+  ctx.moveTo(0, hy + 1);
+  for (let i = 0; i < n; i++) ctx.lineTo(i * step, hy - h[i] - (rand() - 0.5) * o.u * 3);
+  ctx.lineTo(W, hy + 1);
+  ctx.closePath();
+  ctx.fillStyle = o.color;
+  ctx.fill();
+  return h;
+}
+
+function drawBranch(ctx, rand, x, y, ang, len, w, depth, u) {
+  const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+  const mx = (x + x2) / 2 + (rand() - 0.5) * len * 0.25, my = (y + y2) / 2 + (rand() - 0.5) * len * 0.25;
+  ctx.lineWidth = Math.max(0.6 * u, w);
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
+  if (depth <= 0) {
+    ctx.beginPath(); ctx.arc(x2, y2, Math.max(1.2 * u, w * 1.4), 0, Math.PI * 2); ctx.fill();
+    return;
+  }
+  const kids = 2 + (rand() > 0.6 ? 1 : 0);
+  for (let k = 0; k < kids; k++) {
+    drawBranch(ctx, rand, x2, y2, ang + (rand() - 0.5) * 1.3, len * (0.58 + rand() * 0.2), w * 0.62, depth - 1, u);
+  }
+}
+
+/**
+ * 안개 낀 숲과 저수지. hy = 수면(수평선) 높이.
+ * opts.u = 선 굵기 단위(픽셀 밀도), opts.lantern = 붉은 등불 x 비율
+ */
+function drawForestScene(ctx, W, H, hy, seedStr, opts = {}) {
+  const u = opts.u || 1;
+  const rand = makeSeededRand(seedStr);
+  const sky = hy;
+
+  // 하늘: 위는 먹빛, 수평선 쪽은 탁한 옥빛 안개
+  const g = ctx.createLinearGradient(0, 0, 0, hy);
+  g.addColorStop(0, '#030504');
+  g.addColorStop(0.55, '#060b09');
+  g.addColorStop(1, '#122019');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, hy);
+  const mist = ctx.createRadialGradient(W * 0.42, hy, 0, W * 0.42, hy, Math.max(W, sky) * 0.7);
+  mist.addColorStop(0, 'rgba(70, 108, 95, 0.22)');
+  mist.addColorStop(1, 'rgba(78, 118, 104, 0)');
+  ctx.fillStyle = mist;
+  ctx.fillRect(0, 0, W, hy);
+
+  // 먼 숲
+  ctx.save();
+  ctx.filter = `blur(${2.2 * u}px)`;
+  drawTreeline(ctx, W, hy, rand, { u, base: sky * 0.09, amp: sky * 0.09, freq: 0.004 / u, spacing: 5 * u, spike: sky * 0.13, color: '#15241f' });
+  ctx.restore();
+  const fogBand = ctx.createLinearGradient(0, hy - sky * 0.3, 0, hy);
+  fogBand.addColorStop(0, 'rgba(46, 74, 65, 0)');
+  fogBand.addColorStop(1, 'rgba(40, 64, 56, 0.5)');
+  ctx.fillStyle = fogBand;
+  ctx.fillRect(0, hy - sky * 0.3, W, sky * 0.3);
+
+  // 붉은 등불 (건너편 물가)
+  const lx = W * (opts.lantern || 0.7), ly = hy - sky * 0.045;
+  const glow = ctx.createRadialGradient(lx, ly, 0, lx, ly, Math.max(40 * u, W * 0.09));
+  glow.addColorStop(0, 'rgba(230, 60, 40, 0.55)');
+  glow.addColorStop(0.35, 'rgba(190, 35, 25, 0.18)');
+  glow.addColorStop(1, 'rgba(190, 35, 25, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, hy + sky * 0.2);
+
+  // 가까운 숲
+  ctx.save();
+  ctx.filter = `blur(${0.8 * u}px)`;
+  drawTreeline(ctx, W, hy, rand, { u, base: sky * 0.03, amp: sky * 0.06, freq: 0.006 / u, spacing: 9 * u, spike: sky * 0.2, color: '#0a1310' });
+  ctx.restore();
+  ctx.fillStyle = '#ff7a5c';
+  ctx.beginPath(); ctx.arc(lx, ly, 2.2 * u, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 110, 80, 0.35)';
+  ctx.beginPath(); ctx.arc(lx, ly, 5 * u, 0, Math.PI * 2); ctx.fill();
+
+  // 물가에 낮게 깔린 안개
+  const low = ctx.createLinearGradient(0, hy - sky * 0.08, 0, hy);
+  low.addColorStop(0, 'rgba(40, 64, 56, 0)');
+  low.addColorStop(1, 'rgba(36, 58, 51, 0.45)');
+  ctx.fillStyle = low;
+  ctx.fillRect(0, hy - sky * 0.08, W, sky * 0.08);
+
+  // 양옆에서 들어오는 앙상한 가지 (액자처럼)
+  ctx.strokeStyle = '#020302'; ctx.fillStyle = '#020302'; ctx.lineCap = 'round';
+  const L = Math.min(W, sky) * 0.32;
+  drawBranch(ctx, rand, -W * 0.02, sky * 0.12, -0.15 + rand() * 0.2, L, 6 * u, 4, u);
+  drawBranch(ctx, rand, W * 1.02, sky * 0.42, Math.PI + 0.35, L * 0.9, 5 * u, 4, u);
+
+  // 수면: 위 풍경을 뒤집어 일렁이게 비춘다
+  ctx.fillStyle = '#040706';
+  ctx.fillRect(0, hy, W, H - hy);
+  const src = document.createElement('canvas');
+  src.width = W; src.height = Math.ceil(hy);
+  src.getContext('2d').drawImage(ctx.canvas, 0, 0, W, Math.ceil(hy), 0, 0, W, Math.ceil(hy));
+  const row = Math.max(1, Math.round(2 * u));
+  const depthMax = Math.max(1, H - hy);
+  for (let y = Math.floor(hy); y < H; y += row) {
+    const d = y - hy;
+    const sy = hy - d * 1.15;
+    if (sy < 0) break;
+    const off = Math.sin(d * 0.09 / u + 1.7) * (1 + d * 0.025) * u + Math.sin(d * 0.31 / u) * 0.8 * u;
+    ctx.globalAlpha = Math.max(0, 0.6 - (d / depthMax) * 0.9);
+    const sh = Math.min(row, src.height - sy);
+    if (sh <= 0) continue;
+    ctx.drawImage(src, 0, sy, W, sh, off, y, W, sh);
+  }
+  ctx.globalAlpha = 1;
+
+  // 수면에 길게 번진 등불 빛
+  for (let y = hy + 3 * u; y < hy + depthMax * 0.45; y += 3 * u) {
+    const t = (y - hy) / (depthMax * 0.45);
+    const wv = (4 + t * 10) * u * (0.6 + rand() * 0.8);
+    ctx.fillStyle = `rgba(220, 55, 38, ${0.28 * (1 - t) * (0.5 + rand() * 0.5)})`;
+    ctx.fillRect(lx - wv / 2 + Math.sin(y * 0.2 / u) * 3 * u, y, wv, 1.6 * u);
+  }
+
+  // 잔물결 빛
+  ctx.fillStyle = 'rgba(120, 165, 150, 0.08)';
+  for (let k = 0; k < 60; k++) {
+    const y = hy + Math.pow(rand(), 1.6) * depthMax * 0.6;
+    ctx.fillRect(rand() * W, y, (20 + rand() * 120) * u, Math.max(1, 0.8 * u));
+  }
+  // 수면선
+  ctx.fillStyle = 'rgba(152, 185, 174, 0.35)';
+  ctx.fillRect(0, hy, W, Math.max(1, u));
+
+  // 물속으로 갈수록 어둡게
+  const deep = ctx.createLinearGradient(0, hy, 0, H);
+  deep.addColorStop(0, 'rgba(4, 7, 6, 0)');
+  deep.addColorStop(0.6, 'rgba(4, 7, 6, 0.75)');
+  deep.addColorStop(1, 'rgba(4, 7, 6, 0.95)');
+  ctx.fillStyle = deep;
+  ctx.fillRect(0, hy, W, H - hy);
+
+  // 전체 명도를 한 번 더 낮춘다
+  ctx.fillStyle = 'rgba(2, 4, 3, 0.18)';
+  ctx.fillRect(0, 0, W, H);
+
+  // 물가의 갈대
+  ctx.strokeStyle = '#020302';
+  for (const side of [0, 1]) {
+    for (let k = 0; k < 12; k++) {
+      const bx = side ? W - rand() * W * 0.12 : rand() * W * 0.12;
+      const top = H - depthMax * (0.25 + rand() * 0.35);
+      ctx.lineWidth = (0.8 + rand() * 1.4) * u;
+      ctx.beginPath();
+      ctx.moveTo(bx, H);
+      ctx.quadraticCurveTo(bx + (side ? -1 : 1) * 10 * u, (top + H) / 2, bx + (side ? -1 : 1) * (20 + rand() * 50) * u, top);
+      ctx.stroke();
+    }
+  }
+}
+
+// 시작 화면 배경: 제목의 수몰선과 수면 높이를 맞춘다
+let heroSceneKey = '';
+function renderHeroScene(force) {
+  const canvas = document.getElementById('sceneCanvas');
+  const screen = document.getElementById('connectScreen');
+  if (!canvas || !screen.classList.contains('active')) return;
+  const mainEl = document.querySelector('main');
+  const title = document.querySelector('.hero-title');
+  const hero = document.querySelector('.hero');
+  const mr = mainEl.getBoundingClientRect(), tr = title.getBoundingClientRect(), hr = hero.getBoundingClientRect();
+  const hyCss = Math.round(tr.top - mr.top + tr.height * 0.57);
+  const hCss = Math.round(hr.bottom - mr.top + 80);
+  const wCss = document.documentElement.clientWidth;
+  const key = `${wCss}x${hCss}@${hyCss}`;
+  if (!force && key === heroSceneKey) return;
+  heroSceneKey = key;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.style.height = hCss + 'px';
+  canvas.width = Math.round(wCss * dpr);
+  canvas.height = Math.round(hCss * dpr);
+  const ctx = canvas.getContext('2d');
+  drawForestScene(ctx, canvas.width, canvas.height, hyCss * dpr, 'suhyangri-hero', { u: dpr, lantern: wCss < 600 ? 0.88 : 0.76 });
+}
+(function setupHeroScene() {
+  let t = null;
+  const later = () => { clearTimeout(t); t = setTimeout(() => renderHeroScene(false), 160); };
+  window.addEventListener('resize', later);
+  window.addEventListener('load', () => renderHeroScene(true));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => renderHeroScene(false));
+  requestAnimationFrame(() => renderHeroScene(true));
+})();
+</script>
+<script>
 // =========================================================================
 // [Firebase 설정 완료] 프로젝트 ID: suhyangri-8fdaf
 // =========================================================================
@@ -999,8 +1247,18 @@ const firebaseConfig = {
   measurementId: "G-TF242QWTP3"
 };
 
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
+let db = null;
+try {
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.database();
+} catch (e) {
+  console.error('Firebase 초기화 실패', e);
+}
+function ensureDb() {
+  if (db) return true;
+  alert('서버에 연결하지 못했다. 인터넷 연결을 확인한 뒤 페이지를 새로고침해 주세요.');
+  return false;
+}
 
 // ================= 0. BGM 오디오 매니저 (track1.mp3, track2.mp3, track3.mp3) =================
 // HTML 문서 내 실제 <audio> 요소를 우선 사용하고 상대경로(./track1.mp3) 및 후보 경로를 자동 폴백
@@ -1281,7 +1539,7 @@ const NPCS = [
       'C_HALL_02': {
         clueId: 'C_NPC_CHIEF_1',
         clueName: '[진술 #01] 이장의 폐기물 공모 실토',
-        reply: '최만석의 얼굴에서 웃음기가 싹 가신다. “그, 그 각서를 어디서…! 그래, 당시엔 다들 가난했어! 폐기물 처리비만 눈감아 주면 평생 먹고살 돈을 준다는데 누가 거절해!”'
+        reply: '최만석의 얼굴에서 웃음기가 싹 가신다. “그, 그 각서를 어디서…! 그래, 당시엔 다들 가난했어! 폐기물 처리비만 눈감아 주면 평생 먹고살 돈을 준다는데 누가 거절해!” 그러다 문득 목소리를 낮춘다. “…이보시오, 이 일은 우리끼리 조용히 덮읍시다. 섭섭지 않게 챙겨 드리리다.”'
       },
       'C_SHRINE_01': {
         clueId: 'C_NPC_CHIEF_2',
@@ -1364,8 +1622,7 @@ const ENDINGS = {
     sub: '— 붉은 물 아래 잠긴 것은 죄악인가, 구원인가 —',
     stamp: '수몰된 진실 — 아무도 기억하지 못하는 붉은 물 아래에서.',
     survived: true,
-    body: `삐— 삐— 삐—!
-경고음이 찢어질 듯 울리는 순간, 타이머의 숫자가 [ 00 : 00 ]을 찍었다.
+    body: `{FLOOD_OPEN}
 
 눈부신 섬광과 함께 제어실의 바닥이 거세게 요동쳤다. 굉음과 함께 댐의 거대한 수문이 강제로 개방되면서, 지난 30년간 억눌려 있던 수백만 톤의 검붉은 물줄기가 포효하며 수향리를 향해 쏟아져 내렸다.
 
@@ -1406,6 +1663,20 @@ const ENDINGS = {
 
 며칠 뒤 폭우가 그치고 수향리로 들어온 구조대는 끊어진 외다리 너머에서 주인을 잃은 두 사람의 짐가방만을 발견했다. 폭우에 휩쓸려 실종된 것으로 처리된 {PC1}와(과) {PC2}의 이름은, 그렇게 수몰선 아래 잠긴 붉은 물속에서 영원히 행방불명되었다.`
   },
+  NORMAL: {
+    title: '《안개가 걷힌 자리》',
+    sub: '— 살아남았으나, 모든 것을 건져 올리지는 못했다 —',
+    stamp: '안개가 걷힌 자리 — 끝내 떠오르지 못한 이름들이 아직 물 밑에 있다.',
+    survived: true,
+    body: `찰칵—.
+마지막 전선이 끊어지자, 미친 듯이 점멸하던 붉은 숫자가 멈춰 섰다.
+
+새벽녘, 무너진 다리 너머로 경광등 불빛이 번쩍였다. 강도현은 수갑을 찬 채 말없이 끌려 나갔고, 연쇄 살인과 댐 폭파 미수의 범인으로 신문 한 귀퉁이에 이름을 남겼다.
+
+하지만 그게 전부였다. 30년 전 그날 밤 양수장 지하에서 무슨 일이 있었는지, 누가 철문을 용접했고 누가 그 대가를 나눠 가졌는지는 두 사람이 내민 조각난 증거만으로 끝내 증명되지 않았다. 마을 사람들은 입을 모아 ‘외지에서 흘러든 미친 청년의 소행’이라 말했고, 이장은 경찰 앞에서 다시 그 인자한 웃음을 지어 보였다.
+
+{RELATION}(으)로 얽혀 이 안개 속에 발을 들였던 {PC1}와(과) {PC2}는 살아서 마을을 빠져나왔다. 다만 돌아본 저수지 수면 아래에는, 아직 건져 올리지 못한 이름들이 고요히 잠겨 있었다.`
+  },
   HIDDEN: {
     title: '《공범자들의 밤》',
     sub: '— 괴물을 죽인 자, 그 자리에 앉다 —',
@@ -1413,11 +1684,11 @@ const ENDINGS = {
     survived: true,
     body: `기폭 장치는 멈췄고, 피투성이가 된 강도현은 차가운 바닥에 쓰러져 의식을 잃었다. 30년 전의 학살 각서와 불법 폐기물 장부는 이제 온전히 {PC1}와(과) {PC2}의 손안에 있었다.
 
-새벽녘, 사색이 되어 달려온 이장은 두 사람의 손에 들린 장부를 보자마자 무릎을 꿇었다. 두 사람은 112를 누르는 대신, 이장의 턱끝에 그 빛바랜 종이 뭉치를 들이밀었다.
+무릎 꿇은 이장이 내민 것은 젖은 통장 한 권과 떨리는 손이었다. 두 사람은 잠시 서로를 바라보았다. 그리고 말없이, 빛바랜 종이 뭉치를 그의 손에 쥐여 주었다.
 
-“이 종이 한 장이면 당신들 전부 평생을 감옥에서 썩게 될 텐데. 목숨값으로는 얼마쯤 쳐줄 수 있지?”
+장부는 그날 아침 저수지 한가운데로 가라앉았다. 경찰 조서에는 ‘원한을 품은 청년의 단독 범행’이라는 한 줄만이 남았다.
 
-거래는 신속했고, 입막음의 대가는 달콤했다. 동이 트자마자 마을을 빠져나오는 차 안, {RELATION}(으)로 함께한 두 사람에게 이곳의 지독한 안개는 그저 훌륭한 돈벌이였을 뿐이다.`
+거래는 신속했고, 입막음의 대가는 달콤했다. 동이 트자마자 마을을 빠져나오는 차 안, {RELATION}(으)로 함께한 두 사람에게 이곳의 지독한 안개는 그저 훌륭한 돈벌이였을 뿐이다. 그리고 30년 전 이 마을 사람들이 그랬듯, 두 사람도 이제 같은 비밀을 품고 살아가게 되었다.`
   }
 };
 
@@ -1575,7 +1846,7 @@ async function restoreSessionIfAvailable() {
     } catch (e) {}
   }
 
-  if (!targetCode || !targetRole) return;
+  if (!targetCode || !targetRole || !db) return;
   const snap = await db.ref(`rooms/${targetCode}`).get();
   if (!snap.exists()) {
     clearSessionState();
@@ -1667,6 +1938,7 @@ function generateCode() {
 }
 
 async function createRoom() {
+  if (!ensureDb()) return;
   if (roomRef) {
     try { roomRef.child('logs').off(); roomRef.off(); } catch (e) {}
   }
@@ -1701,6 +1973,7 @@ async function createRoom() {
 }
 
 async function joinRoom() {
+  if (!ensureDb()) return;
   if (roomRef) {
     try { roomRef.child('logs').off(); roomRef.off(); } catch (e) {}
   }
@@ -1779,7 +2052,7 @@ function attachRealtimeListeners() {
       return;
     }
 
-    const activeStatuses = ['prologue1', 'prologue2', 'day1', 'night_interlude', 'day2', 'interrogate', 'deduction', 'climax'];
+    const activeStatuses = ['prologue1', 'prologue2', 'day1', 'night_interlude', 'day2', 'interrogate', 'deduction', 'climax', 'deal'];
     if (roomData.status === 'lobby') {
       playBgmTrack(1);
       updateLobbyUI();
@@ -2025,6 +2298,8 @@ async function executeStageTransition(stageKey) {
     await roomRef.update({
       status: 'climax',
       timerEndAt: Date.now() + 180000,
+      bombPuzzle: makeBombPuzzle(),
+      cutWires: [],
       stageReady: resetReady
     });
     pushLog('system', '돌발 사태!', '자정이 다가오는 순간, 저수지 너머 양수장 제어실 쪽에서 지축을 흔드는 굉음이 울려 퍼졌다! 뛰쳐나간 두 사람 앞에 붉은 우비를 입은 강도현이 모습을 드러냈다!');
@@ -2133,7 +2408,7 @@ function updateQuickShareBar() {
 }
 
 function setVisibleStagePanel(panelId) {
-  ['explore', 'interrogate', 'deduction', 'climax'].forEach(t => {
+  ['explore', 'interrogate', 'deduction', 'climax', 'deal'].forEach(t => {
     const el = document.getElementById(`tab-${t}`);
     if (el) el.style.display = t === panelId ? 'block' : 'none';
   });
@@ -2236,6 +2511,12 @@ function updateGameUI() {
     document.getElementById('phaseDisplay').innerText = '최종장: 심야 제어실';
     startSyncedTimer();
     renderClimaxStages();
+  } else if (st === 'deal') {
+    setVisibleStagePanel('deal');
+    stageTitle.innerText = '새벽 — 이장의 제안';
+    stageSub.innerText = '선택';
+    document.getElementById('phaseDisplay').innerText = '새벽: 이장의 제안';
+    renderDealStage();
   }
 
   updateQuickShareBar();
@@ -2609,7 +2890,7 @@ function startSyncedTimer() {
 
     if (remainSec <= 0 && myRole === 'pc1') {
       clearInterval(localTimerInterval);
-      roomRef.update({ status: 'ended', endingKey: 'BAD_FLOOD' });
+      roomRef.update({ status: 'ended', endingKey: 'BAD_FLOOD', floodCause: 'timeout' });
     }
   }, 500);
 }
@@ -2639,31 +2920,29 @@ function renderClimaxStages() {
     document.getElementById('chaseStage').style.display = 'none';
     document.getElementById('bombStage').style.display = 'block';
 
+    const puzzle = getBombPuzzle();
+    const N = (id) => WIRE_NAMES[id];
     const hintEl = document.getElementById('myAsymmetricHint');
     if (myRole === 'pc1') {
-      hintEl.innerText = '기판 납땜 상태 확인: 붉은 선(RED)이 메인 전원에 직결되어 가장 먼저 끊어야 하며, 노란 선과 초록 선은 건드리면 즉각 기폭되는 함정 회로다.';
+      hintEl.innerText = `기판 납땜 상태 확인: ${N(puzzle.sequence[0])}이 메인 전원에 직결되어 있어 가장 먼저 끊어야 한다. ${N(puzzle.traps[0])}은 기폭 회로와 이어진 함정이라, 건드리는 순간 터진다.`;
     } else {
-      hintEl.innerText = '회로도 해독 완료: 메인 전원 차단 직후 파란 선(BLUE)을 끊고, 마지막으로 접지선인 검정 선(BLACK)을 절단해야 전류가 완전히 차단된다.';
+      hintEl.innerText = `회로도 해독 완료: 메인 전원을 차단한 직후 ${N(puzzle.sequence[1])}을 끊고, 마지막으로 ${N(puzzle.sequence[2])}을 끊어야 전류가 완전히 차단된다. ${N(puzzle.traps[1])}은 함정 회로라 건드리는 순간 터진다.`;
     }
 
-    const wires = [
-      { id: 'RED', label: '붉은색 고압 전선 (RED)', color: '#b8453a' },
-      { id: 'YELLOW', label: '노란색 경고 전선 (YELLOW)', color: '#c9a33f' },
-      { id: 'BLUE', label: '파란색 릴레이 전선 (BLUE)', color: '#4c76b0' },
-      { id: 'GREEN', label: '초록색 회로 전선 (GREEN)', color: '#4f8a5b' },
-      { id: 'BLACK', label: '검정색 접지 전선 (BLACK)', color: '#9a9a9a' }
-    ];
+    const wires = WIRE_DEFS;
     const cutList = roomData.cutWires || [];
+    const armedNow = armedWire && Date.now() - armedWire.at < 3000 ? armedWire.id : null;
     const container = document.getElementById('wireList');
     container.innerHTML = '';
     wires.forEach(w => {
       const isCut = cutList.includes(w.id);
       const btn = document.createElement('button');
-      btn.className = `wire-btn ${isCut ? 'cut' : ''}`;
+      const isArmed = !isCut && armedNow === w.id;
+      btn.className = `wire-btn ${isCut ? 'cut' : ''} ${isArmed ? 'armed' : ''}`;
       btn.style.setProperty('--wire', w.color);
       btn.disabled = isCut;
-      btn.innerHTML = `<span>${w.label}</span><span class="act">${isCut ? '절단 완료' : '끊는다'}</span>`;
-      btn.onclick = () => cutWire(w.id);
+      btn.innerHTML = `<span>${w.label}</span><span class="act">${isCut ? '절단 완료' : (isArmed ? '한 번 더 누르면 끊는다' : '끊는다')}</span>`;
+      btn.onclick = () => armOrCutWire(w.id);
       container.appendChild(btn);
     });
   }
@@ -2707,29 +2986,149 @@ async function resolveChase(statType) {
   }
 }
 
-async function cutWire(wireId) {
-  const cutList = roomData.cutWires || [];
-  const sequence = ['RED', 'BLUE', 'BLACK'];
-  const expected = sequence[cutList.length];
+// ----- 폭탄 퍼즐: 세션마다 정답 순서와 함정 전선을 무작위로 정한다 -----
+const WIRE_DEFS = [
+  { id: 'RED', label: '붉은색 고압 전선 (RED)', color: '#b8453a' },
+  { id: 'YELLOW', label: '노란색 경고 전선 (YELLOW)', color: '#c9a33f' },
+  { id: 'BLUE', label: '파란색 릴레이 전선 (BLUE)', color: '#4c76b0' },
+  { id: 'GREEN', label: '초록색 회로 전선 (GREEN)', color: '#4f8a5b' },
+  { id: 'BLACK', label: '검정색 접지 전선 (BLACK)', color: '#9a9a9a' }
+];
+const WIRE_NAMES = { RED: '붉은 선(RED)', YELLOW: '노란 선(YELLOW)', BLUE: '파란 선(BLUE)', GREEN: '초록 선(GREEN)', BLACK: '검정 선(BLACK)' };
 
-  if (wireId === expected) {
-    const nextCut = [...cutList, wireId];
-    pushLog('system', '전선 절단', `${roomData[myRole].name}이(가) ${wireId} 전선을 정확히 끊어냈다! (${nextCut.length}/3)`);
-    if (nextCut.length === 3) {
-      const truthCount = Object.keys(roomData.solvedTruths || {}).length;
-      const finalEnding = truthCount >= 6 ? 'TRUE' : 'HIDDEN';
-      await roomRef.update({ cutWires: nextCut, status: 'ended', endingKey: finalEnding });
-    } else {
-      await roomRef.child('cutWires').set(nextCut);
-    }
+function makeBombPuzzle() {
+  const ids = WIRE_DEFS.map(w => w.id);
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+  }
+  // 앞의 3개 = 끊는 순서, 뒤의 2개 = 함정
+  // PC1은 첫 번째 선 + 함정 하나, PC2는 두·세 번째 선 + 다른 함정 하나만 안다.
+  return { sequence: ids.slice(0, 3), traps: ids.slice(3, 5) };
+}
+
+function getBombPuzzle() {
+  const p = roomData && roomData.bombPuzzle;
+  if (p && Array.isArray(p.sequence) && p.sequence.length === 3 && Array.isArray(p.traps) && p.traps.length === 2) return p;
+  return { sequence: ['RED', 'BLUE', 'BLACK'], traps: ['YELLOW', 'GREEN'] }; // 업데이트 이전에 만든 방
+}
+
+// 모바일에서 잘못 스치는 걸 막기 위해 두 번 눌러야 끊긴다 (3초 안에)
+let armedWire = null;
+function armOrCutWire(wireId) {
+  if (!roomData || roomData.status !== 'climax') return;
+  if (armedWire && armedWire.id === wireId && Date.now() - armedWire.at < 3000) {
+    armedWire = null;
+    cutWire(wireId);
   } else {
-    const nextEnd = roomData.timerEndAt - 25000;
-    pushLog('system', '오답 절단!', `요란한 스파크가 튀며 타이머의 초침이 미친 듯이 빨라진다! (-25초 차감)`);
-    if (nextEnd <= Date.now()) {
-      await roomRef.update({ status: 'ended', endingKey: 'BAD_FLOOD' });
-    } else {
-      await roomRef.child('timerEndAt').set(nextEnd);
+    armedWire = { id: wireId, at: Date.now() };
+    setTimeout(() => {
+      if (armedWire && armedWire.id === wireId && Date.now() - armedWire.at >= 3000) {
+        armedWire = null;
+        if (roomData && roomData.status === 'climax') renderClimaxStages();
+      }
+    }, 3100);
+  }
+  renderClimaxStages();
+}
+
+let isCuttingWire = false;
+async function cutWire(wireId) {
+  if (isCuttingWire || !roomData || roomData.status !== 'climax') return;
+  isCuttingWire = true;
+  try {
+    const puzzle = getBombPuzzle();
+    const cutList = roomData.cutWires || [];
+    if (cutList.includes(wireId)) return;
+    const myName = roomData[myRole].name;
+
+    // 함정 전선: 즉시 기폭
+    if (puzzle.traps.includes(wireId)) {
+      pushLog('system', '기폭!', `${myName}이(가) ${WIRE_NAMES[wireId]}을 끊는 순간, 타이머의 숫자가 한꺼번에 무너져 내렸다. 함정 회로였다!`);
+      await roomRef.update({ cutWires: [...cutList, wireId], status: 'ended', endingKey: 'BAD_FLOOD', floodCause: 'trap' });
+      return;
     }
+
+    const expected = puzzle.sequence[cutList.length];
+    if (wireId === expected) {
+      const nextCut = [...cutList, wireId];
+      pushLog('system', '전선 절단', `${myName}이(가) ${WIRE_NAMES[wireId]}을 정확히 끊어냈다! (${nextCut.length}/3)`);
+      if (nextCut.length === 3) {
+        await finishDefusal(nextCut);
+      } else {
+        await roomRef.child('cutWires').set(nextCut);
+      }
+    } else {
+      // 함정은 아니지만 순서가 틀린 선: 시간만 깎인다
+      const nextEnd = roomData.timerEndAt - 25000;
+      pushLog('system', '순서 오류!', `${WIRE_NAMES[wireId]}을 건드리자 요란한 스파크가 튀며 타이머의 초침이 미친 듯이 빨라진다! 아직 끊을 차례가 아니다. (-25초)`);
+      if (nextEnd <= Date.now()) {
+        await roomRef.update({ status: 'ended', endingKey: 'BAD_FLOOD', floodCause: 'timeout' });
+      } else {
+        await roomRef.child('timerEndAt').set(nextEnd);
+      }
+    }
+  } finally {
+    isCuttingWire = false;
+  }
+}
+
+// 해체 성공: 이장의 자백(진술 #01)을 받아 냈다면 거래 제안 단계로, 아니면 바로 엔딩
+async function finishDefusal(nextCut) {
+  const truthCount = Object.keys(roomData.solvedTruths || {}).length;
+  const chiefCornered = !!(roomData.clues && roomData.clues.C_NPC_CHIEF_1);
+  if (chiefCornered) {
+    pushLog('system', '새벽', '기폭 장치가 멈췄다. 숨을 고르는 두 사람 앞에, 비에 젖은 이장 최만석이 나타나 무릎을 꿇었다.');
+    await roomRef.update({ cutWires: nextCut, status: 'deal', dealVotes: { pc1: '', pc2: '' } });
+  } else {
+    await roomRef.update({ cutWires: nextCut, status: 'ended', endingKey: truthCount >= 6 ? 'TRUE' : 'NORMAL' });
+  }
+}
+
+// ----- 이장의 제안: 둘 다 거래를 고르면 히든 엔딩 -----
+function renderDealStage() {
+  const votes = roomData.dealVotes || {};
+  const partnerRole = myRole === 'pc1' ? 'pc2' : 'pc1';
+  const partnerName = (roomData[partnerRole] && roomData[partnerRole].name) || '동행자';
+  const mine = votes[myRole];
+  document.getElementById('btnDealReport').classList.toggle('chosen', mine === 'report');
+  document.getElementById('btnDealAccept').classList.toggle('chosen', mine === 'deal');
+  const note = document.getElementById('noteDeal');
+  if (mine && !votes[partnerRole]) {
+    note.className = 'consensus-status-note waiting';
+    note.innerText = `${mine === 'deal' ? '거래를 받아들이기로' : '장부를 넘기기로'} 했다. ${partnerName}의 결정을 기다리는 중… (그 전까지는 마음을 바꿀 수 있다)`;
+  } else if (!mine && votes[partnerRole]) {
+    note.className = 'consensus-status-note';
+    note.innerText = `${partnerName}은(는) 이미 마음을 정했다. 무엇을 골랐는지는 알 수 없다.`;
+  } else {
+    note.className = 'consensus-status-note';
+    note.innerText = '';
+  }
+}
+
+async function castDealVote(choice) {
+  if (!roomData || roomData.status !== 'deal' || isAdvancingStage) return;
+  const partnerRole = myRole === 'pc1' ? 'pc2' : 'pc1';
+  const votes = { ...(roomData.dealVotes || {}), [myRole]: choice };
+  const myName = roomData[myRole].name;
+
+  if (!votes[partnerRole]) {
+    await roomRef.child(`dealVotes/${myRole}`).set(choice);
+    pushLog('system', '결정', `${myName}이(가) 이장을 내려다보며 마음을 정했다.`);
+    return;
+  }
+
+  isAdvancingStage = true;
+  try {
+    const truthCount = Object.keys(roomData.solvedTruths || {}).length;
+    const bothDeal = votes.pc1 === 'deal' && votes.pc2 === 'deal';
+    const ending = bothDeal ? 'HIDDEN' : (truthCount >= 6 ? 'TRUE' : 'NORMAL');
+    if (!bothDeal && (votes.pc1 === 'deal' || votes.pc2 === 'deal')) {
+      pushLog('system', '엇갈린 결정', '한 사람은 이장의 손을 잡으려 했지만, 다른 한 사람은 끝내 장부를 놓지 않았다. 거래는 성사되지 않았다.');
+    }
+    await roomRef.update({ [`dealVotes/${myRole}`]: choice, status: 'ended', endingKey: ending });
+  } finally {
+    isAdvancingStage = false;
   }
 }
 
@@ -2739,7 +3138,11 @@ function showEndingScreen(endingKey) {
   document.body.classList.remove('urgent-mode');
 
   const endData = ENDINGS[endingKey];
+  const floodOpen = roomData.floodCause === 'trap'
+    ? '툭—.\n가벼운 절단음 뒤로, 타이머의 숫자가 한꺼번에 [ 00 : 00 ]으로 곤두박질쳤다. 함정 회로였다.'
+    : '삐— 삐— 삐—!\n경고음이 찢어질 듯 울리는 순간, 타이머의 숫자가 [ 00 : 00 ]을 찍었다.';
   const finalBody = endData.body
+    .replaceAll('{FLOOD_OPEN}', floodOpen)
     .replaceAll('{PC1}', roomData.pc1.name)
     .replaceAll('{PC2}', roomData.pc2.name)
     .replaceAll('{RELATION}', roomData.relation);
@@ -3204,228 +3607,6 @@ async function copyRoomCode(btn) {
   const input = document.getElementById('chatInput');
   input.addEventListener('focus', () => { document.body.classList.add('typing'); setTimeout(() => scrollChatToBottom(false), 250); });
   input.addEventListener('blur', () => { document.body.classList.remove('typing'); });
-})();
-// ================= 12. 숲과 물가 배경 그래픽 (캔버스로 한 번만 그림) =================
-function makeSeededRand(seedStr) {
-  let s = 2166136261;
-  for (const ch of String(seedStr)) { s ^= ch.charCodeAt(0); s = Math.imul(s, 16777619) >>> 0; }
-  return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
-}
-
-function makeNoise1D(rand, size = 256) {
-  const t = Array.from({ length: size }, () => rand());
-  const smooth = (x) => {
-    const i = Math.floor(x), f = x - i;
-    const a = t[((i % size) + size) % size], b = t[(((i + 1) % size) + size) % size];
-    const u = (1 - Math.cos(f * Math.PI)) / 2;
-    return a * (1 - u) + b * u;
-  };
-  return (x) => smooth(x) * 0.6 + smooth(x * 2.3 + 17) * 0.28 + smooth(x * 5.1 + 41) * 0.12;
-}
-
-// 들쭉날쭉한 숲의 윤곽선 (침엽수 끝을 날카로운 봉우리로)
-function drawTreeline(ctx, W, hy, rand, o) {
-  const noise = makeNoise1D(rand);
-  const step = Math.max(1, Math.round(o.u * 2));
-  const n = Math.ceil(W / step) + 1;
-  const h = new Float32Array(n);
-  for (let i = 0; i < n; i++) h[i] = o.base + noise(i * step * o.freq) * o.amp;
-  const count = Math.round(W / o.spacing);
-  for (let k = 0; k < count; k++) {
-    const x0 = rand() * W;
-    const sh = o.spike * (0.45 + rand() * 0.75);
-    const hw = sh * (0.2 + rand() * 0.12);
-    const ground = o.base + noise(x0 * o.freq) * o.amp * 0.7;
-    const i0 = Math.max(0, Math.floor((x0 - hw) / step)), i1 = Math.min(n - 1, Math.ceil((x0 + hw) / step));
-    for (let i = i0; i <= i1; i++) {
-      const t = 1 - Math.abs(i * step - x0) / hw;
-      const v = ground + sh * Math.pow(Math.max(0, t), 1.35) * (0.85 + rand() * 0.3);
-      if (v > h[i]) h[i] = v;
-    }
-  }
-  ctx.beginPath();
-  ctx.moveTo(0, hy + 1);
-  for (let i = 0; i < n; i++) ctx.lineTo(i * step, hy - h[i] - (rand() - 0.5) * o.u * 3);
-  ctx.lineTo(W, hy + 1);
-  ctx.closePath();
-  ctx.fillStyle = o.color;
-  ctx.fill();
-  return h;
-}
-
-function drawBranch(ctx, rand, x, y, ang, len, w, depth, u) {
-  const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
-  const mx = (x + x2) / 2 + (rand() - 0.5) * len * 0.25, my = (y + y2) / 2 + (rand() - 0.5) * len * 0.25;
-  ctx.lineWidth = Math.max(0.6 * u, w);
-  ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
-  if (depth <= 0) {
-    ctx.beginPath(); ctx.arc(x2, y2, Math.max(1.2 * u, w * 1.4), 0, Math.PI * 2); ctx.fill();
-    return;
-  }
-  const kids = 2 + (rand() > 0.6 ? 1 : 0);
-  for (let k = 0; k < kids; k++) {
-    drawBranch(ctx, rand, x2, y2, ang + (rand() - 0.5) * 1.3, len * (0.58 + rand() * 0.2), w * 0.62, depth - 1, u);
-  }
-}
-
-/**
- * 안개 낀 숲과 저수지. hy = 수면(수평선) 높이.
- * opts.u = 선 굵기 단위(픽셀 밀도), opts.lantern = 붉은 등불 x 비율
- */
-function drawForestScene(ctx, W, H, hy, seedStr, opts = {}) {
-  const u = opts.u || 1;
-  const rand = makeSeededRand(seedStr);
-  const sky = hy;
-
-  // 하늘: 위는 먹빛, 수평선 쪽은 탁한 옥빛 안개
-  const g = ctx.createLinearGradient(0, 0, 0, hy);
-  g.addColorStop(0, '#030504');
-  g.addColorStop(0.55, '#060b09');
-  g.addColorStop(1, '#122019');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, hy);
-  const mist = ctx.createRadialGradient(W * 0.42, hy, 0, W * 0.42, hy, Math.max(W, sky) * 0.7);
-  mist.addColorStop(0, 'rgba(70, 108, 95, 0.22)');
-  mist.addColorStop(1, 'rgba(78, 118, 104, 0)');
-  ctx.fillStyle = mist;
-  ctx.fillRect(0, 0, W, hy);
-
-  // 먼 숲
-  ctx.save();
-  ctx.filter = `blur(${2.2 * u}px)`;
-  drawTreeline(ctx, W, hy, rand, { u, base: sky * 0.09, amp: sky * 0.09, freq: 0.004 / u, spacing: 5 * u, spike: sky * 0.13, color: '#15241f' });
-  ctx.restore();
-  const fogBand = ctx.createLinearGradient(0, hy - sky * 0.3, 0, hy);
-  fogBand.addColorStop(0, 'rgba(46, 74, 65, 0)');
-  fogBand.addColorStop(1, 'rgba(40, 64, 56, 0.5)');
-  ctx.fillStyle = fogBand;
-  ctx.fillRect(0, hy - sky * 0.3, W, sky * 0.3);
-
-  // 붉은 등불 (건너편 물가)
-  const lx = W * (opts.lantern || 0.7), ly = hy - sky * 0.045;
-  const glow = ctx.createRadialGradient(lx, ly, 0, lx, ly, Math.max(40 * u, W * 0.09));
-  glow.addColorStop(0, 'rgba(230, 60, 40, 0.55)');
-  glow.addColorStop(0.35, 'rgba(190, 35, 25, 0.18)');
-  glow.addColorStop(1, 'rgba(190, 35, 25, 0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, hy + sky * 0.2);
-
-  // 가까운 숲
-  ctx.save();
-  ctx.filter = `blur(${0.8 * u}px)`;
-  drawTreeline(ctx, W, hy, rand, { u, base: sky * 0.03, amp: sky * 0.06, freq: 0.006 / u, spacing: 9 * u, spike: sky * 0.2, color: '#0a1310' });
-  ctx.restore();
-  ctx.fillStyle = '#ff7a5c';
-  ctx.beginPath(); ctx.arc(lx, ly, 2.2 * u, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255, 110, 80, 0.35)';
-  ctx.beginPath(); ctx.arc(lx, ly, 5 * u, 0, Math.PI * 2); ctx.fill();
-
-  // 물가에 낮게 깔린 안개
-  const low = ctx.createLinearGradient(0, hy - sky * 0.08, 0, hy);
-  low.addColorStop(0, 'rgba(40, 64, 56, 0)');
-  low.addColorStop(1, 'rgba(36, 58, 51, 0.45)');
-  ctx.fillStyle = low;
-  ctx.fillRect(0, hy - sky * 0.08, W, sky * 0.08);
-
-  // 양옆에서 들어오는 앙상한 가지 (액자처럼)
-  ctx.strokeStyle = '#020302'; ctx.fillStyle = '#020302'; ctx.lineCap = 'round';
-  const L = Math.min(W, sky) * 0.32;
-  drawBranch(ctx, rand, -W * 0.02, sky * 0.12, -0.15 + rand() * 0.2, L, 6 * u, 4, u);
-  drawBranch(ctx, rand, W * 1.02, sky * 0.42, Math.PI + 0.35, L * 0.9, 5 * u, 4, u);
-
-  // 수면: 위 풍경을 뒤집어 일렁이게 비춘다
-  ctx.fillStyle = '#040706';
-  ctx.fillRect(0, hy, W, H - hy);
-  const src = document.createElement('canvas');
-  src.width = W; src.height = Math.ceil(hy);
-  src.getContext('2d').drawImage(ctx.canvas, 0, 0, W, Math.ceil(hy), 0, 0, W, Math.ceil(hy));
-  const row = Math.max(1, Math.round(2 * u));
-  const depthMax = Math.max(1, H - hy);
-  for (let y = Math.floor(hy); y < H; y += row) {
-    const d = y - hy;
-    const sy = hy - d * 1.15;
-    if (sy < 0) break;
-    const off = Math.sin(d * 0.09 / u + 1.7) * (1 + d * 0.025) * u + Math.sin(d * 0.31 / u) * 0.8 * u;
-    ctx.globalAlpha = Math.max(0, 0.6 - (d / depthMax) * 0.9);
-    ctx.drawImage(src, 0, sy, W, row, off, y, W, row);
-  }
-  ctx.globalAlpha = 1;
-
-  // 수면에 길게 번진 등불 빛
-  for (let y = hy + 3 * u; y < hy + depthMax * 0.45; y += 3 * u) {
-    const t = (y - hy) / (depthMax * 0.45);
-    const wv = (4 + t * 10) * u * (0.6 + rand() * 0.8);
-    ctx.fillStyle = `rgba(220, 55, 38, ${0.28 * (1 - t) * (0.5 + rand() * 0.5)})`;
-    ctx.fillRect(lx - wv / 2 + Math.sin(y * 0.2 / u) * 3 * u, y, wv, 1.6 * u);
-  }
-
-  // 잔물결 빛
-  ctx.fillStyle = 'rgba(120, 165, 150, 0.08)';
-  for (let k = 0; k < 60; k++) {
-    const y = hy + Math.pow(rand(), 1.6) * depthMax * 0.6;
-    ctx.fillRect(rand() * W, y, (20 + rand() * 120) * u, Math.max(1, 0.8 * u));
-  }
-  // 수면선
-  ctx.fillStyle = 'rgba(152, 185, 174, 0.35)';
-  ctx.fillRect(0, hy, W, Math.max(1, u));
-
-  // 물속으로 갈수록 어둡게
-  const deep = ctx.createLinearGradient(0, hy, 0, H);
-  deep.addColorStop(0, 'rgba(4, 7, 6, 0)');
-  deep.addColorStop(0.6, 'rgba(4, 7, 6, 0.75)');
-  deep.addColorStop(1, 'rgba(4, 7, 6, 0.95)');
-  ctx.fillStyle = deep;
-  ctx.fillRect(0, hy, W, H - hy);
-
-  // 전체 명도를 한 번 더 낮춘다
-  ctx.fillStyle = 'rgba(2, 4, 3, 0.18)';
-  ctx.fillRect(0, 0, W, H);
-
-  // 물가의 갈대
-  ctx.strokeStyle = '#020302';
-  for (const side of [0, 1]) {
-    for (let k = 0; k < 12; k++) {
-      const bx = side ? W - rand() * W * 0.12 : rand() * W * 0.12;
-      const top = H - depthMax * (0.25 + rand() * 0.35);
-      ctx.lineWidth = (0.8 + rand() * 1.4) * u;
-      ctx.beginPath();
-      ctx.moveTo(bx, H);
-      ctx.quadraticCurveTo(bx + (side ? -1 : 1) * 10 * u, (top + H) / 2, bx + (side ? -1 : 1) * (20 + rand() * 50) * u, top);
-      ctx.stroke();
-    }
-  }
-}
-
-// 시작 화면 배경: 제목의 수몰선과 수면 높이를 맞춘다
-let heroSceneKey = '';
-function renderHeroScene(force) {
-  const canvas = document.getElementById('sceneCanvas');
-  const screen = document.getElementById('connectScreen');
-  if (!canvas || !screen.classList.contains('active')) return;
-  const mainEl = document.querySelector('main');
-  const title = document.querySelector('.hero-title');
-  const hero = document.querySelector('.hero');
-  const mr = mainEl.getBoundingClientRect(), tr = title.getBoundingClientRect(), hr = hero.getBoundingClientRect();
-  const hyCss = Math.round(tr.top - mr.top + tr.height * 0.57);
-  const hCss = Math.round(hr.bottom - mr.top + 80);
-  const wCss = document.documentElement.clientWidth;
-  const key = `${wCss}x${hCss}@${hyCss}`;
-  if (!force && key === heroSceneKey) return;
-  heroSceneKey = key;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  canvas.style.height = hCss + 'px';
-  canvas.width = Math.round(wCss * dpr);
-  canvas.height = Math.round(hCss * dpr);
-  const ctx = canvas.getContext('2d');
-  drawForestScene(ctx, canvas.width, canvas.height, hyCss * dpr, 'suhyangri-hero', { u: dpr, lantern: wCss < 600 ? 0.88 : 0.76 });
-}
-(function setupHeroScene() {
-  let t = null;
-  const later = () => { clearTimeout(t); t = setTimeout(() => renderHeroScene(false), 160); };
-  window.addEventListener('resize', later);
-  window.addEventListener('load', () => renderHeroScene(true));
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => renderHeroScene(false));
-  requestAnimationFrame(() => renderHeroScene(true));
 })();
 </script>
 </body>
