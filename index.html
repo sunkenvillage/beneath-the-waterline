@@ -575,7 +575,39 @@
   .chat-controls input:focus { outline: none; border-color: var(--waterline); }
   .send-btn { min-height: 44px; min-width: 56px; padding: 0 16px; border-radius: 22px; }
 
-  /* ---------- 모바일 하단 탭 (현장 / 녹취록) ---------- */
+  /* ---------- 우측 패널 탭: 녹취록 / 단서 수첩 ---------- */
+  .right-tabs { display: flex; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+  .right-tabs button {
+    flex: 1; min-height: 48px; padding: 0 12px;
+    background: transparent; border: 0; border-bottom: 2px solid transparent;
+    color: var(--murk); font-family: var(--font-serif); font-size: 0.92rem; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .right-tabs button.on { color: var(--bone); border-bottom-color: var(--waterline); }
+  .right-panel[data-view="log"] .clue-view { display: none; }
+  .right-panel[data-view="clues"] .chat-view { display: none; }
+  .chat-view, .clue-view { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+  .unread { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--rust); color: #fff; font-family: var(--font-sans); font-size: 0.72rem; font-weight: 400; line-height: 20px; display: none; }
+  .unread.show { display: inline-block; }
+
+  /* ---------- 단서 수첩 ---------- */
+  .clue-book { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 18px 18px 28px; }
+  .cb-section + .cb-section { margin-top: 22px; }
+  .cb-title { font-family: var(--font-serif); font-size: 0.98rem; font-weight: 700; color: var(--bone); }
+  .cb-note { font-size: 0.8rem; color: var(--murk); margin: 2px 0 12px; }
+  .cb-card { border: 1px solid var(--line-2); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; background: rgba(140, 127, 98, 0.05); }
+  .cb-card.private { border-style: dashed; border-color: rgba(140, 127, 98, 0.5); }
+  .cb-card.fresh { box-shadow: inset 3px 0 0 var(--waterline-hi); }
+  .cb-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.74rem; color: var(--murk); margin-bottom: 6px; }
+  .cb-meta .me { color: #cfc19f; }
+  .cb-meta .partner { color: var(--waterline-hi); }
+  .cb-card strong { display: block; font-family: var(--font-serif); color: #d9cba8; font-size: 0.93rem; line-height: 1.5; margin-bottom: 6px; }
+  .cb-card p { font-family: var(--font-serif); font-size: 0.88rem; line-height: 1.85; color: var(--bone-dim); word-break: keep-all; }
+  .cb-card .btn-secondary { margin-top: 10px; }
+  .cb-hidden { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line-2); font-size: 0.84rem; color: var(--murk); }
+  .cb-empty { font-family: var(--font-serif); font-size: 0.9rem; line-height: 1.9; color: var(--murk); padding: 24px 4px; word-break: keep-all; }
+
+  /* ---------- 모바일 하단 탭 (현장 / 단서 수첩 / 녹취록) ---------- */
   .pane-tabs { display: none; }
 
   /* ---------- 엔딩 ---------- */
@@ -611,7 +643,10 @@
     .game-layout { display: block; height: 100%; min-height: 0; }
     .left-panel, .right-panel { height: 100%; border-radius: 0; border: 0; background: rgba(6, 10, 9, 0.55); }
     .game-layout[data-pane="stage"] .right-panel { display: none; }
-    .game-layout[data-pane="log"] .left-panel { display: none; }
+    .game-layout[data-pane="log"] .left-panel,
+    .game-layout[data-pane="clues"] .left-panel { display: none; }
+    .right-tabs { display: none; }
+    .clue-book { padding: 16px calc(14px + var(--safe-r)) 24px calc(14px + var(--safe-l)); }
     .panel-content { padding: 18px calc(16px + var(--safe-r)) 28px calc(16px + var(--safe-l)); }
     .scene-head { padding: 12px calc(16px + var(--safe-r)) 10px calc(16px + var(--safe-l)); }
     .chat-log { padding: 16px calc(14px + var(--safe-r)) 20px calc(14px + var(--safe-l)); }
@@ -634,9 +669,8 @@
       position: relative;
     }
     .pane-tabs button.on { color: var(--bone); }
-    .pane-tabs button.on::before { content: ""; position: absolute; top: -1px; left: 30%; right: 30%; height: 2px; background: var(--waterline); }
-    .unread { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--rust); color: #fff; font-family: var(--font-sans); font-size: 0.72rem; line-height: 20px; display: none; }
-    .unread.show { display: inline-block; }
+    .pane-tabs button.on::before { content: ""; position: absolute; top: -1px; left: 22%; right: 22%; height: 2px; background: var(--waterline); }
+    .pane-tabs button { font-size: 0.88rem; gap: 6px; }
 
     .consensus-wrap, .consensus-wrap.left-align { align-items: stretch; width: 100%; }
     .consensus-wrap .btn-primary { width: 100%; }
@@ -950,11 +984,15 @@
     </div>
 
     <!-- 우측 패널: 녹취록 & 실시간 RP -->
-    <div class="right-panel">
-      <div class="chat-header">
-        <span class="chat-header-title">현장 녹취록</span>
-        <span class="chat-header-sub">판정과 대화가 실시간으로 남는다</span>
+    <div class="right-panel" id="rightPanel" data-view="log">
+      <div class="right-tabs" role="tablist" aria-label="녹취록과 단서 수첩">
+        <button type="button" class="on" data-view="log" onclick="setRightView('log')">현장 녹취록 <span class="unread" id="unreadBadgeDesk"></span></button>
+        <button type="button" data-view="clues" onclick="setRightView('clues')">단서 수첩 <span class="unread" id="clueBadgeDesk"></span></button>
       </div>
+      <div class="clue-view">
+        <div class="clue-book" id="clueBook"></div>
+      </div>
+      <div class="chat-view">
       <div class="chat-log" id="chatLog"></div>
       <button class="jump-latest" id="jumpLatestBtn" onclick="scrollChatToBottom(true)">↓ 최신 기록으로</button>
       <div class="chat-input-area">
@@ -976,11 +1014,13 @@
           <button class="btn-primary send-btn" onclick="sendChat()" aria-label="기록">기록</button>
         </div>
       </div>
+      </div>
     </div>
   </div>
 
   <nav class="pane-tabs" aria-label="화면 전환">
     <button type="button" class="on" data-pane="stage" onclick="setMobilePane('stage')">현장</button>
+    <button type="button" data-pane="clues" onclick="setMobilePane('clues')">단서 수첩 <span class="unread" id="clueBadge"></span></button>
     <button type="button" data-pane="log" onclick="setMobilePane('log')">녹취록 <span class="unread" id="unreadBadge"></span></button>
   </nav>
 </section>
@@ -1805,6 +1845,12 @@ function resetClientToConnectScreen(noticeMessage) {
   const chatLog = document.getElementById('chatLog');
   if (chatLog) chatLog.innerHTML = '';
   renderedLogKeys.clear();
+  seenClueIds.clear();
+  clueBookPrimed = false;
+  const clueBookEl = document.getElementById('clueBook');
+  if (clueBookEl) clueBookEl.innerHTML = '';
+  setRightView('log');
+  setMobilePane('stage');
   listenedRef = null;
 
   const readyBtn = document.getElementById('readyBtn');
@@ -2420,8 +2466,13 @@ async function sendChat() {
 
 async function shareSelectedFromChat() {
   const sel = document.getElementById('quickShareSelect');
-  if (!sel || !sel.value) return;
-  await shareClueWithPartner(null, sel.value);
+  if (!sel || !sel.value) {
+    if (sel) sel.focus();
+    return;
+  }
+  const id = sel.value;
+  sel.value = ''; // 공유 직후 다음 단서가 자동으로 선택되지 않게 비워 둔다
+  await shareClueWithPartner(null, id);
 }
 
 function updateQuickShareBar() {
@@ -2437,8 +2488,9 @@ function updateQuickShareBar() {
   }
   bar.style.display = 'flex';
   const prevVal = sel.value;
-  sel.innerHTML = myUnshared.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-  if (myUnshared.some(c => c.id === prevVal)) sel.value = prevVal;
+  sel.innerHTML = `<option value="">공유할 단서를 고른다 (${myUnshared.length})</option>` +
+    myUnshared.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  sel.value = myUnshared.some(c => c.id === prevVal) ? prevVal : '';
 }
 
 function setVisibleStagePanel(panelId) {
@@ -2554,6 +2606,8 @@ function updateGameUI() {
   }
 
   updateQuickShareBar();
+  renderClueBook();
+  if (isClueBookVisible()) markCluesSeen();
 }
 
 function renderLocations() {
@@ -2823,10 +2877,14 @@ async function presentClueToNpc(npcId) {
 }
 
 // ================= 8. 단서 대조 보드 동기화 (비대칭 시야 & 공유) =================
+let lastShareAt = 0;
 async function shareClueWithPartner(event, clueId) {
   if (event && event.stopPropagation) event.stopPropagation();
+  // 연속 터치로 단서가 줄줄이 공유되는 걸 막는다
+  if (Date.now() - lastShareAt < 1000) return;
   const clue = roomData.clues && roomData.clues[clueId];
   if (!clue || clue.shared) return;
+  lastShareAt = Date.now();
   const myName = roomData[myRole].name;
 
   await roomRef.child(`clues/${clueId}/shared`).set(true);
@@ -3555,24 +3613,151 @@ function setMobilePane(pane) {
   if (!layout) return;
   layout.dataset.pane = pane;
   document.querySelectorAll('.pane-tabs button').forEach(b => b.classList.toggle('on', b.dataset.pane === pane));
-  if (pane === 'log') {
+  if (pane === 'log' || pane === 'clues') setRightView(pane);
+}
+
+// 우측 패널: 'log' = 현장 녹취록, 'clues' = 단서 수첩
+function setRightView(view) {
+  const rp = document.getElementById('rightPanel');
+  if (!rp) return;
+  rp.dataset.view = view;
+  document.querySelectorAll('.right-tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  if (view === 'log') {
     unreadCount = 0;
     updateUnreadBadge();
     scrollChatToBottom(false);
+  } else {
+    renderClueBook();
+    markCluesSeen();
   }
 }
 
+function isLogVisible() {
+  const rp = document.getElementById('rightPanel');
+  const layout = document.getElementById('gameLayout');
+  if (!rp || rp.dataset.view !== 'log') return false;
+  return !isMobileLayout() || (layout && layout.dataset.pane === 'log');
+}
+function isClueBookVisible() {
+  const rp = document.getElementById('rightPanel');
+  const layout = document.getElementById('gameLayout');
+  if (!rp || rp.dataset.view !== 'clues') return false;
+  return !isMobileLayout() || (layout && layout.dataset.pane === 'clues');
+}
+
 function updateUnreadBadge() {
-  const el = document.getElementById('unreadBadge');
-  if (!el) return;
-  el.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
-  el.classList.toggle('show', unreadCount > 0);
+  const text = unreadCount > 99 ? '99+' : String(unreadCount);
+  ['unreadBadge', 'unreadBadgeDesk'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = text;
+    el.classList.toggle('show', unreadCount > 0);
+  });
+}
+
+// ----- 단서 수첩 -----
+// 내가 찾은 단서는 공유 전에도 나만 보고, 공유된 단서는 두 사람이 함께 본다.
+const seenClueIds = new Set();
+let clueBookPrimed = false;
+
+function getVisibleClues() {
+  if (!roomData || !myRole) return [];
+  return Object.values(roomData.clues || {}).filter(c => c.owner === myRole || c.shared);
+}
+
+function clueSortKey(c) {
+  const m = (c.name || '').match(/#(\d+)/);
+  const n = m ? Number(m[1]) : 99;
+  return ((c.name || '').startsWith('[진술') ? 100 : 0) + n;
+}
+
+function clueSource(id) {
+  const npc = NPCS.find(n => Object.values(n.triggers).some(t => t.clueId === id));
+  if (npc) return `탐문 · ${npc.name.split(' (')[0]}`;
+  const key = (id || '').split('_')[1];
+  return LOCATIONS[key] ? LOCATIONS[key].name : '';
+}
+
+function markCluesSeen() {
+  getVisibleClues().forEach(c => seenClueIds.add(c.id));
+  updateClueBadge();
+}
+
+function updateClueBadge() {
+  const fresh = getVisibleClues().filter(c => !seenClueIds.has(c.id)).length;
+  ['clueBadge', 'clueBadgeDesk'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = String(fresh);
+    el.classList.toggle('show', fresh > 0);
+  });
+}
+
+function renderClueBook() {
+  const box = document.getElementById('clueBook');
+  if (!box || !roomData || !myRole) return;
+
+  // 새로고침 직후엔 이미 가진 단서를 '새 단서'로 세지 않는다
+  if (!clueBookPrimed) {
+    clueBookPrimed = true;
+    getVisibleClues().forEach(c => seenClueIds.add(c.id));
+  }
+
+  const all = Object.values(roomData.clues || {});
+  const mine = all.filter(c => c.owner === myRole && !c.shared).sort((a, b) => clueSortKey(a) - clueSortKey(b));
+  const shared = all.filter(c => c.shared).sort((a, b) => clueSortKey(a) - clueSortKey(b));
+  const partnerHidden = all.filter(c => c.owner !== myRole && !c.shared).length;
+  const partnerRole = myRole === 'pc1' ? 'pc2' : 'pc1';
+  const partnerName = (roomData[partnerRole] && roomData[partnerRole].name) || '동행자';
+
+  const card = (c, isPrivate) => {
+    const src = clueSource(c.id);
+    const who = c.owner === myRole
+      ? '<span class="me">내가 찾음</span>'
+      : `<span class="partner">${escapeHtml(partnerName)}이(가) 공유함</span>`;
+    const fresh = !seenClueIds.has(c.id) ? ' fresh' : '';
+    const shareBtn = isPrivate
+      ? `<button class="btn-secondary small accent" onclick="shareClueWithPartner(event, '${c.id}')">동행자에게 공유하기</button>`
+      : '';
+    return `<div class="cb-card${isPrivate ? ' private' : ''}${fresh}">
+      <div class="cb-meta">${src ? `<span>${src}</span>` : ''}${who}</div>
+      <strong>${c.name}</strong>
+      <p>${c.text}</p>
+      ${shareBtn}
+    </div>`;
+  };
+
+  let html = '';
+  if (mine.length === 0 && shared.length === 0) {
+    html = '<p class="cb-empty">아직 손에 넣은 단서가 없다. 현장을 조사해 판정에 성공하거나 주민을 추궁해 진술을 받아 내면 여기에 모인다.</p>';
+  } else {
+    if (mine.length) {
+      html += `<div class="cb-section">
+        <div class="cb-title">나만 아는 단서 (${mine.length})</div>
+        <p class="cb-note">아직 ${escapeHtml(partnerName)}에게는 보이지 않는다. 공유하면 아래 '함께 보는 단서'로 옮겨진다.</p>
+        ${mine.map(c => card(c, true)).join('')}
+      </div>`;
+    }
+    html += `<div class="cb-section">
+      <div class="cb-title">함께 보는 단서 (${shared.length})</div>
+      <p class="cb-note">두 사람 모두 열람할 수 있다.</p>
+      ${shared.length ? shared.map(c => card(c, false)).join('') : '<p class="cb-empty" style="padding:4px 0;">아직 공유된 단서가 없다.</p>'}
+    </div>`;
+  }
+  if (partnerHidden > 0) {
+    html += `<p class="cb-hidden">${escapeHtml(partnerName)}이(가) 찾았지만 아직 공유하지 않은 단서가 ${partnerHidden}개 있다. 내용을 보려면 녹취록에서 물어보자.</p>`;
+  }
+
+  const scroller = box;
+  const keep = scroller.scrollTop;
+  box.innerHTML = html;
+  scroller.scrollTop = keep;
+  updateClueBadge();
 }
 
 function noteIncomingLog() {
   if (Date.now() - logsAttachedAt < 1500) return; // 처음 불러오는 과거 기록은 세지 않음
-  const layout = document.getElementById('gameLayout');
-  if (isMobileLayout() && layout && layout.dataset.pane !== 'log') {
+  if (!isLogVisible()) {
     unreadCount++;
     updateUnreadBadge();
   }
