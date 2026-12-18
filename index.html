@@ -421,6 +421,8 @@
   .spot-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
   .spot-title { font-family: var(--font-serif); font-weight: 700; color: var(--bone); font-size: 0.97rem; line-height: 1.55; word-break: keep-all; }
   .spot-done-tag { display: block; font-family: var(--font-sans); font-weight: 400; font-size: 0.76rem; color: var(--waterline-hi); margin-top: 2px; }
+  .spot-done-tag.retry { color: #cfc19f; }
+  .spot-done-tag.missed { color: var(--murk); }
   .spot-stat { font-size: 0.74rem; padding: 2px 8px; border: 1px solid var(--line-2); border-radius: 10px; color: var(--murk); white-space: nowrap; flex-shrink: 0; }
   .spot-card .btn-secondary { width: 100%; justify-content: flex-start; text-align: left; }
 
@@ -479,6 +481,9 @@
   .used-toggle { background: transparent; border: 0; padding: 8px 0; min-height: 40px; color: var(--murk); font-size: 0.84rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .used-toggle:hover { color: var(--bone-dim); }
   #usedClueGrid { margin-top: 6px; margin-bottom: 0; }
+  .hint-progress { font-size: 0.8rem; color: var(--murk); margin: -12px 0 18px; }
+  .hint-progress:empty { display: none; }
+  .hint-progress strong { color: #cfc19f; font-weight: 600; }
   .deduce-empty { grid-column: 1 / -1; font-family: var(--font-serif); font-size: 0.9rem; color: var(--murk); padding: 8px 0; }
   .clue-item strong { display: block; font-family: var(--font-serif); color: #d9cba8; font-size: 0.9rem; margin-bottom: 6px; line-height: 1.5; }
   .clue-item p { font-size: 0.83rem; color: var(--bone-dim); line-height: 1.65; }
@@ -931,6 +936,7 @@
           <button class="btn-primary" onclick="combineClues()">고른 두 단서 맞춰보기</button>
           <span id="deductionFeedback"></span>
         </div>
+        <p class="hint-progress" id="deductionHintNote"></p>
         <h4 class="truth-heading">드러난 사건의 실체</h4>
         <div id="solvedTruthsList"></div>
 
@@ -1523,6 +1529,13 @@ function unlockAndPlayBgmOnGesture() {
 
 // ================= 1. 시나리오 고정 데이터 =================
 const STAT_LABELS = { PHY: '체력', INT: '지능', AGI: '민첩', OBS: '관찰력' };
+
+// 현장 조사 목표치 (1d20에서 이 숫자 이상이면 단서 획득)
+// 능력치 1: 30% · 2: 35% · 3: 50% · 4: 60% · 5: 70%
+const CLUE_DC_BY_STAT = { 1: 15, 2: 14, 3: 11, 4: 9, 5: 7 };
+function clueDc(stat) {
+  return CLUE_DC_BY_STAT[stat] || 11;
+}
 
 const LOCATIONS = {
   DOCK: {
@@ -2660,26 +2673,45 @@ function renderLocations() {
   const isExplorePhase = roomData.status === 'day1' || roomData.status === 'day2';
   const canExplore = isExplorePhase && myRemain > 0;
 
+  const spotFails = roomData.spotFails || {};
   cur.spots.forEach(spot => {
-    const doneBy = doneSpots[spot.id];
-    const dc = 18 - (myStats[spot.stat] * 2);
+    const doneBy = doneSpots[spot.id];          // 성공한 사람 이름
+    const failState = spotFails[spot.id];       // 'pc1' | 'pc2' (한 명 실패) | 'both' (둘 다 실패)
+    const bothMissed = failState === 'both';
+    const iMissed = failState === myRole;
+    const partnerMissed = failState === partnerRole;
+    const closed = !!doneBy || bothMissed;
+    const dc = clueDc(myStats[spot.stat]);
     const card = document.createElement('div');
-    card.className = `spot-card ${doneBy ? 'done' : ''}`;
+    card.className = `spot-card ${closed ? 'done' : ''}`;
 
-    let btnLabel = `가까이 다가가 살펴본다 · 목표 ${dc} 이상`;
+    let tag = '';
+    if (doneBy) tag = `${escapeHtml(doneBy)} 확인 완료`;
+    else if (bothMissed) tag = '두 사람 모두 놓쳤다';
+    else if (iMissed) tag = `내가 놓쳤다 · ${escapeHtml(partnerName)}이(가) 한 번 더 살펴볼 수 있다`;
+    else if (partnerMissed) tag = `${escapeHtml(partnerName)}이(가) 놓쳤다 · 내가 한 번 더 살펴볼 수 있다`;
+
+    let btnLabel = partnerMissed
+      ? `놓친 흔적을 다시 살펴본다 · 목표 ${dc} 이상`
+      : `가까이 다가가 살펴본다 · 목표 ${dc} 이상`;
     if (doneBy) {
       btnLabel = `${doneBy}이(가) 이미 확인한 지점이다`;
+    } else if (bothMissed) {
+      btnLabel = '더는 찾아낼 것이 없어 보인다';
+    } else if (iMissed) {
+      btnLabel = `${partnerName}에게 맡겨야 한다`;
     } else if (isExplorePhase && myRemain <= 0) {
       btnLabel = `이 구역에서 내 조사 횟수(2회)를 모두 사용했다`;
     }
+    const disabled = closed || iMissed || !canExplore;
 
     card.innerHTML = `
       <div class="spot-header">
-        <span class="spot-title">${spot.title}${doneBy ? `<span class="spot-done-tag">${escapeHtml(doneBy)} 확인 완료</span>` : ''}</span>
+        <span class="spot-title">${spot.title}${tag ? `<span class="spot-done-tag${(iMissed || partnerMissed) ? ' retry' : ''}${bothMissed ? ' missed' : ''}">${tag}</span>` : ''}</span>
         <span class="spot-stat">${STAT_LABELS[spot.stat]}</span>
       </div>
       <div>
-        <button class="btn-secondary" ${doneBy || !canExplore ? 'disabled' : ''} onclick="investigate('${spot.id}')">
+        <button class="btn-secondary" ${disabled ? 'disabled' : ''} onclick="investigate('${spot.id}')">
           ${btnLabel}
         </button>
       </div>
@@ -2697,7 +2729,7 @@ function renderLocations() {
   } else {
     nextBox.style.display = 'flex';
     const totalUsedHere = myUsed + partnerUsed;
-    const spotsDoneCount = cur.spots.filter(s => doneSpots[s.id]).length;
+    const spotsDoneCount = cur.spots.filter(s => doneSpots[s.id] || (roomData.spotFails || {})[s.id] === 'both').length;
     const allWrapped = (myRemain === 0 && partnerRemain === 0) || spotsDoneCount >= cur.spots.length;
 
     let defaultMoveLabel = '이 구역을 떠나 다음 행적을 쫓는다';
@@ -2728,11 +2760,13 @@ async function investigate(spotId) {
   const myUsed = getMyLocAttempts(activeLocKey);
   if (myUsed >= 2) return;
   if (roomData.investigatedSpots && roomData.investigatedSpots[spotId]) return;
+  const prevFail = (roomData.spotFails || {})[spotId];
+  if (prevFail === 'both' || prevFail === myRole) return; // 내가 놓친 곳은 동행자 차례
 
   const loc = LOCATIONS[activeLocKey];
   const spot = loc.spots.find(s => s.id === spotId);
   const myChar = roomData[myRole];
-  const dc = 18 - (myChar.stats[spot.stat] * 2);
+  const dc = clueDc(myChar.stats[spot.stat]);
   const roll = Math.floor(Math.random() * 20) + 1;
   const isSuccess = roll >= dc;
 
@@ -2751,11 +2785,11 @@ async function investigate(spotId) {
   );
 
   const updates = {
-    [`locAttempts/${activeLocKey}/${myRole}`]: nextUsed,
-    [`investigatedSpots/${spotId}`]: myChar.name
+    [`locAttempts/${activeLocKey}/${myRole}`]: nextUsed
   };
 
   if (isSuccess) {
+    updates[`investigatedSpots/${spotId}`] = myChar.name;
     pushLog(
       'system',
       `단서 포착 (${myChar.name} 시야)`,
@@ -2770,10 +2804,12 @@ async function investigate(spotId) {
       shared: false
     };
   } else {
+    // 처음 실패하면 동행자가 한 번 더 시도할 수 있고, 두 번째 실패면 그 지점은 닫힌다
+    updates[`spotFails/${spotId}`] = prevFail ? 'both' : myRole;
     pushLog(
       'system',
       `수색 난항 (${myChar.name} 시야)`,
-      spot.fail,
+      prevFail ? spot.fail : `${spot.fail} (동행자가 한 번 더 살펴볼 수 있다)`,
       {
         privateTo: myRole,
         publicText: spot.suspicion
@@ -3006,11 +3042,53 @@ function renderDeductionBoard() {
     });
   }
 
+  const hintNote = document.getElementById('deductionHintNote');
+  if (hintNote) {
+    const f = roomData.deductionFails || 0;
+    hintNote.innerHTML = f > 0
+      ? `연결 실패 <strong>${f} / ${DEDUCTION_HINT_EVERY}</strong> · ${DEDUCTION_HINT_EVERY}번 연달아 빗나가면 실마리가 녹취록에 남는다.`
+      : `${DEDUCTION_HINT_EVERY}번 연달아 빗나가면 실마리가 녹취록에 남는다.`;
+  }
+
   const truthDiv = document.getElementById('solvedTruthsList');
   truthDiv.innerHTML = '';
   Object.values(roomData.solvedTruths || {}).forEach(t => {
     truthDiv.innerHTML += `<div class="truth-card"><strong>${t.title}</strong><p>${t.desc}</p></div>`;
   });
+}
+
+// ----- 단서 대조 힌트: 연속으로 3번 틀리면 실마리를 준다 -----
+const DEDUCTION_HINT_EVERY = 3;
+
+function stripClueName(name) {
+  return String(name || '').replace(/^\[.*?\]\s*/, '').trim();
+}
+
+async function giveDeductionHint() {
+  const clues = roomData.clues || {};
+  const solved = roomData.solvedTruths || {};
+  const hints = roomData.deductionHints || {};
+  // 두 사람이 지금 가진 단서만으로 맞출 수 있는, 아직 못 밝힌 진실
+  const candidates = RECIPES
+    .filter(r => !solved[r.id] && r.req.every(id => clues[id]))
+    .sort((x, y) => (hints[y.id] || 0) - (hints[x.id] || 0)); // 이미 힌트 준 것부터 한 단계 더
+
+  const updates = { deductionFails: 0 };
+  if (candidates.length === 0) {
+    pushLog('system', '추리의 실마리', '탁자 위의 단서를 아무리 다시 늘어놓아도, 지금 가진 조각만으로 맞물리는 조합은 더 보이지 않는다. 단서 정리를 마치고 다음으로 넘어가도 좋다.');
+  } else {
+    const r = candidates[0];
+    const level = hints[r.id] || 0;
+    const [a, b] = [...r.req].map(id => clues[id]).sort((x, y) => clueSortKey(x) - clueSortKey(y));
+    const ownerNote = (c) => (c.shared || c.owner === undefined) ? '' : ` (${roomData[c.owner] ? roomData[c.owner].name : '동행자'}이(가) 가진 단서)`;
+    if (level === 0) {
+      pushLog('system', '추리의 실마리', `「${stripClueName(a.name)}」${ownerNote(a)} — 이 조각과 맞물리는 단서가 이미 탁자 위에 놓여 있다.`);
+    } else {
+      pushLog('system', '추리의 실마리', `「${stripClueName(a.name)}」${ownerNote(a)}와(과) 「${stripClueName(b.name)}」${ownerNote(b)}을(를) 나란히 놓아 보자.`);
+    }
+    updates[`deductionHints/${r.id}`] = Math.min(2, level + 1);
+  }
+  await roomRef.update(updates);
 }
 
 async function combineClues() {
@@ -3023,11 +3101,18 @@ async function combineClues() {
   const match = RECIPES.find(r => r.req.includes(a) && r.req.includes(b) && !solved[r.id]);
 
   if (match) {
-    await roomRef.child(`solvedTruths/${match.id}`).set(match);
+    await roomRef.update({ [`solvedTruths/${match.id}`]: match, deductionFails: 0 });
     document.getElementById('deductionFeedback').innerText = `모순 포착! ${match.title}의 실체가 드러났다!`;
     pushLog('system', '진실 해독', `두 사람이 각자 지닌 조각이 하나로 맞물렸다! ${match.title} — ${match.desc}`);
   } else {
-    document.getElementById('deductionFeedback').innerText = '이 두 단서만으로는 뚜렷한 연결점이 보이지 않는다.';
+    const fails = (roomData.deductionFails || 0) + 1;
+    if (fails >= DEDUCTION_HINT_EVERY) {
+      document.getElementById('deductionFeedback').innerText = '이 두 단서만으로는 뚜렷한 연결점이 보이지 않는다. …잠깐, 무언가 떠오른다.';
+      await giveDeductionHint();
+    } else {
+      document.getElementById('deductionFeedback').innerText = '이 두 단서만으로는 뚜렷한 연결점이 보이지 않는다.';
+      await roomRef.child('deductionFails').set(fails);
+    }
   }
   selectedClues = [];
   renderDeductionBoard();
