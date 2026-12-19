@@ -873,7 +873,7 @@
         <label for="myCharDesc">수향리에 온 이유</label>
         <input type="text" id="myCharDesc" placeholder="예: 폭우를 피해 마을에 들어온 여행자" onchange="syncMyCharacter()">
       </div>
-      <p class="points-line">남은 능력치 포인트 <strong id="myPointsDisplay" style="font-family:var(--font-mono);">0</strong> / <span id="myPointsTotal">12</span> · 항목당 1~5</p>
+      <p class="points-line">남은 능력치 포인트 <strong id="myPointsDisplay" style="font-family:var(--font-mono);">0</strong> / <span id="myPointsTotal">13</span> · 항목당 1~5</p>
       <div id="myStatsContainer"></div>
       <div style="margin-top: 18px;" class="duo-only">
         <button class="btn-secondary btn-block" id="readyBtn" onclick="toggleReady()" style="min-height:48px; font-weight:600;">준비 완료</button>
@@ -1450,7 +1450,7 @@ function useRemoteDb() {
 
 // 1인 플레이 규칙
 function attemptLimit() { return isSolo ? 4 : 2; }   // 구역당 조사 횟수 (2인은 1인당 2회 × 2명)
-function statPool() { return isSolo ? 16 : 12; }     // 능력치 포인트 (혼자서 두 사람 몫을 맡으므로 조금 더)
+function statPool() { return isSolo ? 16 : 13; }     // 능력치 포인트 (혼자서 두 사람 몫을 맡으므로 조금 더)
 
 // 혼자일 때 '두 사람' 문장을 한 사람 문장으로 바꾼다
 const SOLO_TEXT_RULES = [
@@ -1743,8 +1743,8 @@ function unlockAndPlayBgmOnGesture() {
 const STAT_LABELS = { PHY: '체력', INT: '지능', AGI: '민첩', OBS: '관찰력' };
 
 // 현장 조사 목표치 (1d20에서 이 숫자 이상이면 단서 획득)
-// 능력치 1: 30% · 2: 35% · 3: 50% · 4: 60% · 5: 70%
-const CLUE_DC_BY_STAT = { 1: 15, 2: 14, 3: 11, 4: 9, 5: 7 };
+// 능력치 1: 20% · 2: 40% · 3: 50% · 4: 60% · 5: 80%
+const CLUE_DC_BY_STAT = { 1: 17, 2: 13, 3: 11, 4: 9, 5: 5 };
 function clueDc(stat) {
   return CLUE_DC_BY_STAT[stat] || 11;
 }
@@ -2307,8 +2307,8 @@ async function createRoom() {
     timerEndAt: null,
     cutWires: [],
     endingKey: null,
-    pc1: { joined: true, ready: false, name: '강서진', desc: '실종된 선배의 흔적을 쫓는 조사원', stats: { PHY: 3, INT: 4, AGI: 2, OBS: 3 } },
-    pc2: { joined: false, ready: false, name: '윤하율', desc: '폭우를 피해 마을에 들어온 기록가', stats: { PHY: 2, INT: 2, AGI: 4, OBS: 4 } },
+    pc1: { joined: true, ready: false, name: '강서진', desc: '실종된 선배의 흔적을 쫓는 조사원', stats: { PHY: 3, INT: 5, AGI: 2, OBS: 3 } },
+    pc2: { joined: false, ready: false, name: '윤하율', desc: '폭우를 피해 마을에 들어온 기록가', stats: { PHY: 2, INT: 2, AGI: 4, OBS: 5 } },
     investigatedSpots: {},
     interrogatedTriggers: {},
     clues: {},
@@ -2373,11 +2373,11 @@ function enterLobby() {
     applyPc2RoleRestrictions();
     document.getElementById('myCharName').value = '윤하율';
     document.getElementById('myCharDesc').value = '폭우를 피해 마을에 들어온 기록가';
-    localStats = { PHY: 2, INT: 2, AGI: 4, OBS: 4 };
+    localStats = { PHY: 2, INT: 2, AGI: 4, OBS: 5 };
   } else {
     document.getElementById('myCharName').value = '강서진';
     document.getElementById('myCharDesc').value = '실종된 선배의 흔적을 쫓는 조사원';
-    localStats = { PHY: 3, INT: 4, AGI: 2, OBS: 3 };
+    localStats = { PHY: 3, INT: 5, AGI: 2, OBS: 3 };
   }
 
   renderMyStatControls();
