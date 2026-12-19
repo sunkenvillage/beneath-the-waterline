@@ -481,6 +481,9 @@
   .npc-header { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
   .npc-name { font-family: var(--font-serif); font-weight: 900; font-size: 1.06rem; color: var(--bone); }
   .npc-role { font-size: 0.8rem; color: var(--murk); }
+  .npc-progress { margin-left: 10px; font-family: var(--font-sans); font-size: 0.74rem; font-weight: 400; color: var(--waterline-hi); }
+  .npc-card.locked { opacity: 0.6; border-style: dashed; }
+  .npc-locked { font-family: var(--font-serif); font-size: 0.88rem; color: var(--murk); line-height: 1.8; word-break: keep-all; }
   .npc-vn-dialogue {
     font-family: var(--font-serif); font-size: 0.94rem; line-height: 1.9; color: var(--bone-dim);
     padding-left: 14px; border-left: 2px solid var(--rust); margin-bottom: 14px; word-break: keep-all;
@@ -1809,6 +1812,7 @@ const LOCATIONS = {
 const NPCS = [
   {
     id: 'NPC_CHIEF',
+    lockedLine: '최만석은 굳게 입을 다문 채 창밖만 바라본다. 더 캐물을 것이 없어 보인다.',
     name: '최만석 (수향리 이장)',
     role: '겉으로는 인자하지만 마을의 모든 이권을 쥔 실세',
     defaultQuote: '“허허, 외지 양반들. 30년 전 수몰 때 무당 집안이 수신의 노여움을 사서 화를 입은 뒤론, 밤에 저수지 근처엔 얼씬도 안 하는 게 우리 마을 법도라오.”',
@@ -1827,6 +1831,7 @@ const NPCS = [
   },
   {
     id: 'NPC_GRANNY',
+    lockedLine: '노파는 다시 알아들을 수 없는 노래를 흥얼거리기 시작했다. 더 캐물을 것이 없어 보인다.',
     name: '윤씨 노파 (잡화점 주인)',
     role: '치매에 걸린 척 횡설수설하며 마을의 죄악을 지켜봐 온 산증인',
     defaultQuote: '“붉은 물이 차오른다… 시멘트가 굳기 전에 손톱이 다 빠졌지… 수신님이 아니라 산 사람들이 귀신이었어…”',
@@ -1845,6 +1850,7 @@ const NPCS = [
   },
   {
     id: 'NPC_DOHYUN',
+    lockedLine: '강도현은 서늘한 미소만 지을 뿐, 더는 대화할 의지가 보이지 않는다.',
     name: '강도현 (댐 관리소 청년)',
     role: '과묵하고 예의 바른 청년이지만, 어딘가 서늘한 눈빛을 지닌 인물',
     defaultQuote: '“비가 많이 옵니다. 다리가 복구되려면 내일 아침은 되어야 할 테니, 얌전히 숙소에 계시는 게 안전할 겁니다.”',
@@ -3148,42 +3154,76 @@ async function investigate(spotId) {
 }
 
 // ================= 7. NPC 탐문 시스템 =================
+// 이미 어느 주민에게서 반응을 끌어낸 단서 (단서 하나는 주민 한 명에게만 반응한다)
+function getInterrogationUsedClueIds() {
+  const done = roomData.interrogatedTriggers || {};
+  const used = new Set();
+  NPCS.forEach(npc => Object.keys(npc.triggers).forEach(cid => { if (done[`${npc.id}_${cid}`]) used.add(cid); }));
+  return used;
+}
+function npcHitCount(npc) {
+  const done = roomData.interrogatedTriggers || {};
+  return Object.keys(npc.triggers).filter(cid => done[`${npc.id}_${cid}`]).length;
+}
+function isNpcExhausted(npc) {
+  return npcHitCount(npc) >= Object.keys(npc.triggers).length;
+}
+
 function renderNpcList() {
   const container = document.getElementById('npcListContainer');
+  // 다시 그려도 고르던 단서가 풀리지 않게 기억해 둔다
+  const prevSel = {};
+  NPCS.forEach(n => { const el = document.getElementById(`select_${n.id}`); if (el) prevSel[n.id] = el.value; });
   container.innerHTML = '';
-  const accessibleClues = Object.values(roomData.clues || {}).filter(
-    c => !c.owner || c.owner === myRole || c.shared
-  );
+
+  const used = getInterrogationUsedClueIds();
+  // 내밀 수 있는 것: 내가 찾았거나 공유받은 '단서'만. 진술과 이미 반응을 끌어낸 단서는 뺀다.
+  const accessibleClues = Object.values(roomData.clues || {})
+    .filter(c => !c.owner || c.owner === myRole || c.shared)
+    .filter(c => !String(c.id).startsWith('C_NPC_') && !used.has(c.id))
+    .sort((a, b) => clueSortKey(a) - clueSortKey(b));
 
   NPCS.forEach(npc => {
     const card = document.createElement('div');
-    card.className = 'npc-card';
+    const total = Object.keys(npc.triggers).length;
+    const hits = npcHitCount(npc);
+    const locked = hits >= total;
+    card.className = `npc-card${locked ? ' locked' : ''}`;
 
     const optionsHtml = accessibleClues.length === 0
-      ? `<option value="">직접 확인하거나 공유받은 단서가 없다</option>`
-      : accessibleClues.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      ? `<option value="">내밀 수 있는 단서가 없다</option>`
+      : `<option value="">내밀 단서를 고른다</option>` +
+        accessibleClues.map(c => `<option value="${c.id}">${c.name} · ${clueSource(c.id)}</option>`).join('');
+
+    const actionHtml = locked
+      ? `<p class="npc-locked">${npc.lockedLine}</p>`
+      : `<div class="npc-present-row">
+          <select id="select_${npc.id}">${optionsHtml}</select>
+          <button class="btn-secondary" ${accessibleClues.length === 0 ? 'disabled' : ''} onclick="presentClueToNpc('${npc.id}')">단서를 내밀어 추궁한다</button>
+        </div>`;
 
     card.innerHTML = `
       <div class="npc-header">
-        <span class="npc-name">${npc.name}</span>
+        <span class="npc-name">${npc.name}<span class="npc-progress">받아 낸 진술 ${hits} / ${total}</span></span>
         <span class="npc-role">${npc.role}</span>
       </div>
       <div class="npc-vn-dialogue">${npc.defaultQuote}</div>
-      <div class="npc-present-row">
-        <select id="select_${npc.id}">${optionsHtml}</select>
-        <button class="btn-secondary" ${accessibleClues.length === 0 ? 'disabled' : ''} onclick="presentClueToNpc('${npc.id}')">단서를 내밀어 추궁한다</button>
-      </div>
+      ${actionHtml}
     `;
     container.appendChild(card);
+    const sel = document.getElementById(`select_${npc.id}`);
+    if (sel && prevSel[npc.id] && accessibleClues.some(c => c.id === prevSel[npc.id])) sel.value = prevSel[npc.id];
   });
 }
 
 async function presentClueToNpc(npcId) {
   const selectEl = document.getElementById(`select_${npcId}`);
+  if (!selectEl) return;
   const clueId = selectEl.value;
-  if (!clueId) return;
+  if (!clueId) { selectEl.focus(); return; }
 
   const npc = NPCS.find(n => n.id === npcId);
+  if (isNpcExhausted(npc)) return;
   const myName = roomData[myRole].name;
   const clueObj = roomData.clues[clueId];
   const triggerKey = `${npcId}_${clueId}`;
