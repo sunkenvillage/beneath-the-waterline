@@ -594,6 +594,7 @@
   .msg.dice .msg-sender { font-family: var(--font-sans); }
   .msg.pc1, .msg.pc2 { padding: 10px 14px; border-radius: 14px; background: rgba(13, 21, 19, 0.9); border: 1px solid var(--line-2); }
   .msg.pc1 { align-self: flex-start; border-bottom-left-radius: 4px; }
+  .rp-act { color: var(--bone-dim); font-family: var(--font-serif); font-size: 0.95em; }
   .msg.pc2 { align-self: flex-end; border-bottom-right-radius: 4px; }
   .msg.pc1 .msg-sender { color: var(--pc1); }
   .msg.pc2 .msg-sender { color: var(--pc2); }
@@ -1083,12 +1084,8 @@
             <option value="speech">대사</option>
             <option value="narration">행동</option>
           </select>
-          <div class="mode-toggle" role="group" aria-label="입력 종류">
-            <button type="button" class="on" data-mode="speech" onclick="setMsgMode('speech')">대사</button>
-            <button type="button" data-mode="narration" onclick="setMsgMode('narration')">행동</button>
-          </div>
-          <input type="text" id="chatInput" placeholder="대사를 입력한다" enterkeyhint="send" autocomplete="off" onkeydown="handleChatKeydown(event)">
-          <button class="btn-primary send-btn" onclick="sendChat()" aria-label="기록">기록</button>
+          <input type="text" id="chatInput" placeholder="대사나 행동을 입력한다" enterkeyhint="send" autocomplete="off" onkeydown="handleChatKeydown(event)">
+          <button class="btn-primary send-btn" onmousedown="event.preventDefault()" onclick="sendChat()" aria-label="기록">기록</button>
         </div>
       </div>
       </div>
@@ -2461,7 +2458,7 @@ function attachRealtimeListeners() {
     const div = document.createElement('div');
     div.className = `msg ${displayClass}`;
     if (displayClass === 'pc1' || displayClass === 'pc2') {
-      div.innerHTML = `<div class="msg-sender">${escapeHtml(l.sender)}</div><div>${escapeHtml(displayText)}</div>`;
+      div.innerHTML = `<div class="msg-sender">${escapeHtml(l.sender)}</div><div>${renderRpHtml(displayText)}</div>`;
     } else {
       div.innerHTML = `<div class="msg-sender">${l.sender}</div><div>${displayText}</div>`;
     }
@@ -2757,6 +2754,11 @@ function handleChatKeydown(e) {
   setTimeout(sendChat, 0); // 조합 중이던 마지막 글자가 입력창에 들어간 뒤 보낸다
 }
 
+// 녹취록 표시: *행동* 부분만 흐린 글씨로
+function renderRpHtml(text) {
+  return escapeHtml(text).replace(/\*([^*\n]+)\*/g, '<span class="rp-act">*$1*</span>');
+}
+
 async function sendChat() {
   if (chatSending) return;
   const input = document.getElementById('chatInput');
@@ -2769,9 +2771,8 @@ async function sendChat() {
   chatSending = true;
   lastSentChat = { text, at: Date.now() };
   input.value = '';
-  const msgType = document.getElementById('msgTypeSelect').value;
   const myName = roomData[myRole].name;
-  const formatted = msgType === 'narration' ? `* ${text} *` : `“${text}”`;
+  const formatted = text; // 친 그대로 남긴다
   pushLog(myRole, myName, formatted);
   setTimeout(() => { chatSending = false; }, 300);
   if (isSolo) return;
@@ -4358,7 +4359,7 @@ document.getElementById('chatLog').addEventListener('scroll', () => {
 function setMsgMode(mode) {
   document.getElementById('msgTypeSelect').value = mode;
   document.querySelectorAll('.mode-toggle button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
-  document.getElementById('chatInput').placeholder = mode === 'narration' ? '행동을 묘사한다' : '대사를 입력한다';
+  document.getElementById('chatInput').placeholder = mode === 'narration' ? '행동을 쓴다 · "대사"는 따옴표로' : '대사를 쓴다 · *행동*은 별표로';
 }
 
 async function copyRoomCode(btn) {
